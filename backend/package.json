@@ -1,0 +1,20 @@
+{
+  "name": "stayora-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "sync:osm": "node scripts/syncOsmPgs.js",
+    "seed:dummy": "node scripts/seedDummyPgs.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mongoose": "^8.24.11"
+  }
+}

@@ -1,0 +1,77 @@
+/* Hallmark · built: Stayora · redesign: full · scope: app · theme: custom */
+
+.search-bar {
+  display: grid;
+  grid-template-columns: 1.7fr repeat(3, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-elevated);
+  color: var(--color-ink);
+}
+
+.search-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg);
+  border: 1px solid transparent;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.search-field:focus-within {
+  background-color: var(--color-surface);
+  border-color: var(--color-accent);
+}
+
+.field-label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-ink-muted);
+}
+
+.field-input,
+.field-select {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0.15rem 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.field-input:focus,
+.field-select:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.field-input::placeholder {
+  color: var(--color-ink-muted);
+  font-weight: 400;
+}
+
+@media (max-width: 900px) {
+  /* Hallmark · built: Stayora · redesign: full · scope: app · theme: custom */
+
+.search-bar {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .search-field-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 540px) {
+  /* Hallmark · built: Stayora · redesign: full · scope: app · theme: custom */
+
+.search-bar {
+    grid-template-columns: 1fr;
+  }
+}
