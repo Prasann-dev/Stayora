@@ -1,661 +1,674 @@
 import { useCallback, useEffect, useState } from 'react';
+import RoleGuardNotice from '../components/RoleGuardNotice.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useStayora } from '../context/StayoraContext.jsx';
 import {
   adminCreatePg,
   adminDeleteInquiry,
   adminDeletePg,
   adminDeleteReview,
-  adminLogin,
+  adminDeleteUser,
+  adminUpdateComplaint,
   adminUpdateInquiry,
   adminUpdatePg,
+  adminUpdateUser,
   fetchAdminOverview,
 } from '../services/pgService.js';
-import { BENGALURU_AREAS } from '../utils/bengaluruAreas.js';
-import './AdminPage.css';
+import { getAreasForCity, STAYORA_CITIES } from '../utils/bengaluruAreas.js';
+import { formatInr } from '../utils/formatters.js';
+import '../styles/dashboard.css';
 
-const TOKEN_STORAGE_KEY = 'stayora_admin_token';
-
-const EMPTY_ADD_FORM = {
-  name: '',
-  locality: 'Indiranagar',
-  address: '',
-  genderType: 'Co-living',
-  monthlyRent: '',
-  securityDeposit: '',
-  sharingTypes: ['Single', 'Double'],
-  amenities: ['Wi-Fi', 'Power backup'],
-  ownerName: '',
-  contactPhone: '',
-  contactEmail: '',
-  lat: '',
-  lng: '',
-  photoUrl: '',
-};
-
-const SHARING_CHOICES = ['Single', 'Double', 'Triple'];
-const AMENITY_CHOICES = [
+const AMENITY_OPTIONS = [
   'Wi-Fi',
   'Meals included',
-  'Air conditioning',
   'Housekeeping',
   'Washing machine',
   'Power backup',
+  'CCTV / Security',
 ];
 
+const SHARING_OPTIONS = ['Single', 'Double', 'Triple'];
+
+function createEmptyAdminForm() {
+  return {
+    name: '',
+    city: 'Bengaluru',
+    locality: 'Koramangala',
+    address: '',
+    monthlyRent: '',
+    securityDeposit: '',
+    totalBeds: '20',
+    availableBeds: '10',
+    genderType: 'Co-living',
+    sharingTypes: [],
+    amenities: [],
+    ownerName: '',
+    contactPhone: '',
+    contactEmail: '',
+    photoUrl: '',
+    permissionGranted: true,
+  };
+}
+
+function statusBadgeClass(status) {
+  if (status === 'verified' || status === 'accepted' || status === 'active' || status === 'resolved') {
+    return 'portal-badge--success';
+  }
+  if (status === 'rejected' || status === 'suspended' || status === 'open' || status === 'cancelled') {
+    return 'portal-badge--danger';
+  }
+  return 'portal-badge--warn';
+}
+
 export default function AdminPage() {
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_STORAGE_KEY) || '');
-  const [email, setEmail] = useState('admin@stayora.local');
+  const { user, token, authLoading, login, logout } = useAuth();
+  const { navigate } = useStayora();
+
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
 
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(false);
   const [actionError, setActionError] = useState('');
-  const [activeTab, setActiveTab] = useState('pending');
+  const [notice, setNotice] = useState('');
+  const [tab, setTab] = useState('pending');
 
   const [showAddForm, setShowAddForm] = useState(false);
-  const [addForm, setAddForm] = useState(EMPTY_ADD_FORM);
-  const [savingAdd, setSavingAdd] = useState(false);
+  const [form, setForm] = useState(createEmptyAdminForm);
+  const [savingNewPg, setSavingNewPg] = useState(false);
 
-  const [editingPg, setEditingPg] = useState(null);
-  const [savingEdit, setSavingEdit] = useState(false);
+  const [rejectReasons, setRejectReasons] = useState({});
+  const [complaintNotes, setComplaintNotes] = useState({});
+  const [complaintStatus, setComplaintStatus] = useState({});
 
-  const loadOverview = useCallback(async (authToken) => {
-    if (!authToken) return;
-    setLoading(true);
-    setActionError('');
-    try {
-      const data = await fetchAdminOverview(authToken);
-      setOverview(data);
-    } catch (err) {
-      if (err.status === 401 || err.status === 403) {
-        localStorage.removeItem(TOKEN_STORAGE_KEY);
-        setToken('');
+  const loadOverview = useCallback(
+    async (signal) => {
+      if (!token || user?.role !== 'admin') return;
+      setLoading(true);
+      setActionError('');
+      try {
+        const data = await fetchAdminOverview(token, signal);
+        setOverview(data);
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        setActionError(err.message);
+      } finally {
+        setLoading(false);
       }
-      setActionError(err.message || 'Unable to load admin data.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    [token, user?.role]
+  );
 
   useEffect(() => {
-    if (token) {
-      loadOverview(token);
-    }
-  }, [token, loadOverview]);
+    const controller = new AbortController();
+    loadOverview(controller.signal);
+    return () => controller.abort();
+  }, [loadOverview]);
 
-  async function handleLoginSubmit(e) {
+  async function handleAdminSignIn(e) {
     e.preventDefault();
     setLoginError('');
     setLoggingIn(true);
     try {
-      const res = await adminLogin(email, password);
-      localStorage.setItem(TOKEN_STORAGE_KEY, res.token);
-      setToken(res.token);
+      await login({ email, password, role: 'admin' });
       setPassword('');
     } catch (err) {
-      setLoginError(err.message || 'Sign-in failed.');
+      setLoginError(err.message);
     } finally {
       setLoggingIn(false);
     }
   }
 
-  function handleLogout() {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
-    setToken('');
-    setOverview(null);
+  if (authLoading) {
+    return (
+      <section className="container portal-page">
+        <p className="portal-empty">Checking admin permissions...</p>
+      </section>
+    );
   }
 
-  async function handleApprovePg(pgId) {
-    setActionError('');
-    try {
-      await adminUpdatePg(token, pgId, { verificationStatus: 'verified' });
-      await loadOverview(token);
-    } catch (err) {
-      setActionError(err.message);
-    }
+  if (user && user.role !== 'admin') {
+    return (
+      <RoleGuardNotice
+        requiredRole="admin"
+        title="Admin access restricted"
+        description="Only Stayora administrators can open the verification and platform control console."
+      />
+    );
   }
 
-  async function handleDeletePg(pgId, name) {
-    setActionError('');
-    try {
-      await adminDeletePg(token, pgId);
-      if (editingPg?._id === pgId) setEditingPg(null);
-      await loadOverview(token);
-    } catch (err) {
-      setActionError(`Could not delete ${name}: ${err.message}`);
-    }
+  if (!user) {
+    return (
+      <section className="container portal-auth-wrap">
+        <div className="portal-auth-card">
+          <div className="portal-auth-head">
+            <h1>Admin Sign In</h1>
+            <p>Enter your administrator credentials to manage PG approvals, users, bookings, and complaints.</p>
+          </div>
+          <form className="portal-form" onSubmit={handleAdminSignIn}>
+            <label className="portal-field">
+              Admin Email
+              <input
+                type="email"
+                required
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@stayora.local"
+              />
+            </label>
+            <label className="portal-field">
+              Password
+              <div className="portal-password-row">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter admin password"
+                />
+                <button
+                  type="button"
+                  className="portal-btn-outline"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
+            </label>
+            {loginError && (
+              <p className="portal-banner-error" role="alert">
+                {loginError}
+              </p>
+            )}
+            <button type="submit" className="portal-btn-primary" disabled={loggingIn}>
+              {loggingIn ? 'Verifying...' : 'Sign in to Admin Console'}
+            </button>
+          </form>
+        </div>
+      </section>
+    );
   }
 
-  async function handleSaveEdit(e) {
+  const stats = overview?.stats || {};
+  const pgs = overview?.pgs || [];
+  const users = overview?.users || [];
+  const bookings = overview?.bookings || [];
+  const reviews = overview?.reviews || [];
+  const inquiries = overview?.inquiries || [];
+  const complaints = overview?.complaints || [];
+  const pendingPgs = pgs.filter((p) => p.verificationStatus === 'pending_review');
+
+  function toggleListValue(field, value) {
+    setForm((prev) => ({
+      ...prev,
+      [field]: prev[field].includes(value)
+        ? prev[field].filter((item) => item !== value)
+        : [...prev[field], value],
+    }));
+  }
+
+  async function handleAddPg(e) {
     e.preventDefault();
-    if (!editingPg) return;
-    setSavingEdit(true);
     setActionError('');
+    setNotice('');
+    setSavingNewPg(true);
     try {
-      await adminUpdatePg(token, editingPg._id, {
-        name: editingPg.name,
-        locality: editingPg.locality,
-        address: editingPg.address,
-        genderType: editingPg.genderType,
-        monthlyRent: editingPg.monthlyRent === '' ? null : Number(editingPg.monthlyRent),
-        securityDeposit:
-          editingPg.securityDeposit === '' ? null : Number(editingPg.securityDeposit),
-        contactPhone: editingPg.contactPhone,
-        verificationStatus: editingPg.verificationStatus,
-      });
-      setEditingPg(null);
-      await loadOverview(token);
-    } catch (err) {
-      setActionError(err.message);
-    } finally {
-      setSavingEdit(false);
-    }
-  }
-
-  function toggleAddList(field, value) {
-    setAddForm((prev) => {
-      const current = prev[field];
-      return {
-        ...prev,
-        [field]: current.includes(value)
-          ? current.filter((item) => item !== value)
-          : [...current, value],
-      };
-    });
-  }
-
-  async function handleAddPgSubmit(e) {
-    e.preventDefault();
-    setSavingAdd(true);
-    setActionError('');
-    try {
-      const photos = addForm.photoUrl.trim()
+      const photos = form.photoUrl.trim()
         ? [
             {
-              url: addForm.photoUrl.trim(),
+              url: form.photoUrl.trim(),
               license: 'owner-granted',
-              attribution: addForm.ownerName.trim() || 'Admin added',
+              attribution: form.ownerName.trim() || 'Property owner',
               permissionConfirmed: true,
             },
           ]
         : [];
 
       await adminCreatePg(token, {
-        name: addForm.name,
-        locality: addForm.locality,
-        address: addForm.address,
-        genderType: addForm.genderType,
-        monthlyRent: addForm.monthlyRent ? Number(addForm.monthlyRent) : null,
-        securityDeposit: addForm.securityDeposit ? Number(addForm.securityDeposit) : null,
-        sharingTypes: addForm.sharingTypes,
-        amenities: addForm.amenities,
-        ownerName: addForm.ownerName,
-        contactPhone: addForm.contactPhone,
-        contactEmail: addForm.contactEmail || 'Not provided',
-        location:
-          addForm.lat && addForm.lng
-            ? { lat: Number(addForm.lat), lng: Number(addForm.lng) }
-            : null,
+        ...form,
+        monthlyRent: form.monthlyRent === '' ? null : Number(form.monthlyRent),
+        securityDeposit: form.securityDeposit === '' ? null : Number(form.securityDeposit),
+        totalBeds: Number(form.totalBeds) || 0,
+        availableBeds: Number(form.availableBeds) || 0,
         photos,
-        permissionGranted: true,
       });
 
-      setAddForm(EMPTY_ADD_FORM);
+      setForm(createEmptyAdminForm());
       setShowAddForm(false);
-      await loadOverview(token);
+      setNotice('Verified PG created and published.');
+      await loadOverview();
     } catch (err) {
       setActionError(err.message);
     } finally {
-      setSavingAdd(false);
+      setSavingNewPg(false);
     }
   }
 
-  async function handleDeleteReview(reviewId) {
+  async function handlePgUpdate(pgId, updates, msg) {
     setActionError('');
+    setNotice('');
     try {
-      await adminDeleteReview(token, reviewId);
-      await loadOverview(token);
+      await adminUpdatePg(token, pgId, updates);
+      setNotice(msg);
+      await loadOverview();
     } catch (err) {
       setActionError(err.message);
     }
   }
 
-  async function handleInquiryStatus(inquiryId, status) {
-    setActionError('');
-    try {
-      await adminUpdateInquiry(token, inquiryId, status);
-      await loadOverview(token);
-    } catch (err) {
-      setActionError(err.message);
-    }
-  }
-
-  async function handleDeleteInquiry(inquiryId) {
-    setActionError('');
-    try {
-      await adminDeleteInquiry(token, inquiryId);
-      await loadOverview(token);
-    } catch (err) {
-      setActionError(err.message);
-    }
-  }
-
-  if (!token) {
-    return (
-      <div className="container admin-login-wrap">
-        <div className="admin-login-card">
-          <h1>Admin portal sign in</h1>
-          <p>
-            Manage owner PG submissions, listings, public reviews, and visitor inquiries.
-          </p>
-
-          <form className="admin-login-form" onSubmit={handleLoginSubmit} noValidate>
-            <label className="admin-field" htmlFor="admin-email">
-              <span>Admin email</span>
-              <input
-                id="admin-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </label>
-
-            <label className="admin-field" htmlFor="admin-password">
-              <span>Password</span>
-              <input
-                id="admin-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </label>
-
-            {loginError && (
-              <p className="admin-error" role="alert">
-                {loginError}
-              </p>
-            )}
-
-            <button type="submit" className="admin-primary-btn" disabled={loggingIn}>
-              {loggingIn ? 'Signing in…' : 'Sign in to Admin'}
-            </button>
-          </form>
-        </div>
-      </div>
+  async function handleVerifyDocuments(pg) {
+    const updatedDocs = (pg.documents || []).map((doc) => ({ ...doc, verified: true }));
+    await handlePgUpdate(
+      pg._id,
+      { documents: updatedDocs, verificationStatus: 'verified' },
+      `Verified documents and published "${pg.name}".`
     );
   }
 
-  const pgs = overview?.pgs || [];
-  const pendingPgs = pgs.filter((p) => p.verificationStatus === 'pending_review');
-  const reviews = overview?.reviews || [];
-  const inquiries = overview?.inquiries || [];
-  const stats = overview?.stats || {
-    pendingSubmissions: 0,
-    publishedPgs: 0,
-    totalReviews: 0,
-    totalInquiries: 0,
-  };
+  async function handleDeletePg(pgId, name) {
+    if (!window.confirm(`Delete "${name}" and all related records?`)) return;
+    setActionError('');
+    try {
+      await adminDeletePg(token, pgId);
+      setNotice(`Deleted "${name}".`);
+      await loadOverview();
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
+
+  async function handleUserStatus(userObj) {
+    const nextStatus = userObj.status === 'active' ? 'suspended' : 'active';
+    setActionError('');
+    try {
+      await adminUpdateUser(token, userObj._id, nextStatus);
+      setNotice(`${userObj.name} marked ${nextStatus}.`);
+      await loadOverview();
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
+
+  async function handleDeleteUser(userObj) {
+    if (!window.confirm(`Delete ${userObj.role} account "${userObj.email}"?`)) return;
+    setActionError('');
+    try {
+      await adminDeleteUser(token, userObj._id);
+      setNotice(`Removed ${userObj.email}.`);
+      await loadOverview();
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
+
+  async function handleSaveComplaint(cmp) {
+    setActionError('');
+    try {
+      await adminUpdateComplaint(token, cmp._id, {
+        status: complaintStatus[cmp._id] || cmp.status,
+        adminNotes: complaintNotes[cmp._id] ?? cmp.adminNotes ?? '',
+      });
+      setNotice(`Updated complaint ${cmp.referenceId}.`);
+      await loadOverview();
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
 
   return (
-    <div className="container admin-page">
-      <header className="admin-header">
+    <section className="container portal-page">
+      <header className="portal-header">
         <div>
-          <h1>Stayora Admin Console</h1>
-          <p>Approve owner PG submissions, add or edit residences, moderate public reviews, and track inquiries.</p>
+          <h1>Admin Control Console</h1>
+          <p className="portal-subtitle">
+            Verify owner submissions & documents, manage users, monitor bookings/complaints, and moderate reviews.
+          </p>
         </div>
-        <div className="admin-header-actions">
+        <div className="portal-actions">
           <button
             type="button"
-            className="admin-primary-btn"
+            className="portal-btn-primary"
             onClick={() => setShowAddForm((prev) => !prev)}
           >
-            {showAddForm ? 'Close Add PG' : '+ Add PG'}
+            {showAddForm ? 'Close Add PG' : 'Add Verified PG'}
           </button>
-          <button type="button" className="admin-outline-btn" onClick={handleLogout}>
+          <button type="button" className="portal-btn-outline" onClick={() => loadOverview()}>
+            Refresh
+          </button>
+          <button type="button" className="portal-btn-outline" onClick={logout}>
             Sign out
           </button>
         </div>
       </header>
 
-      <div className="admin-stats-grid">
-        <div className="admin-stat-box">
-          <span>Pending owner submissions</span>
-          <strong>{stats.pendingSubmissions}</strong>
+      <div className="portal-stats-grid">
+        <div className="portal-stat-card">
+          <span>Total / Pending PGs</span>
+          <strong>
+            {stats.totalPgs ?? 0} / {stats.pendingSubmissions ?? 0}
+          </strong>
         </div>
-        <div className="admin-stat-box">
-          <span>Published PGs</span>
-          <strong>{stats.publishedPgs}</strong>
+        <div className="portal-stat-card">
+          <span>Students / Owners</span>
+          <strong>
+            {stats.totalStudents ?? 0} / {stats.totalOwners ?? 0}
+          </strong>
         </div>
-        <div className="admin-stat-box">
-          <span>Public reviews</span>
-          <strong>{stats.totalReviews}</strong>
+        <div className="portal-stat-card">
+          <span>Bookings / Enquiries</span>
+          <strong>
+            {stats.totalBookings ?? 0} / {stats.totalInquiries ?? 0}
+          </strong>
         </div>
-        <div className="admin-stat-box">
-          <span>Visit inquiries</span>
-          <strong>{stats.totalInquiries}</strong>
+        <div className="portal-stat-card">
+          <span>Open Complaints / Reviews</span>
+          <strong>
+            {stats.openComplaints ?? 0} / {stats.totalReviews ?? 0}
+          </strong>
         </div>
       </div>
 
       {actionError && (
-        <p className="admin-error-banner" role="alert">
+        <p className="portal-banner-error" role="alert">
           {actionError}
         </p>
       )}
+      {notice && <p className="portal-banner-success">{notice}</p>}
 
       {showAddForm && (
-        <form className="admin-panel-card admin-add-form" onSubmit={handleAddPgSubmit} noValidate>
-          <h2>Add PG directly (auto-published)</h2>
-          <div className="admin-form-grid">
-            <label className="admin-field" htmlFor="add-pg-name">
-              <span>PG name *</span>
+        <form className="portal-panel portal-form" onSubmit={handleAddPg}>
+          <h2>Add & Publish PG Listing</h2>
+          <div className="portal-form-grid">
+            <label className="portal-field">
+              PG Name *
               <input
-                id="add-pg-name"
                 type="text"
-                value={addForm.name}
-                onChange={(e) => setAddForm((p) => ({ ...p, name: e.target.value }))}
                 required
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
               />
             </label>
-
-            <label className="admin-field" htmlFor="add-pg-locality">
-              <span>Locality *</span>
-              <input
-                id="add-pg-locality"
-                type="text"
-                list="admin-areas"
-                value={addForm.locality}
-                onChange={(e) => setAddForm((p) => ({ ...p, locality: e.target.value }))}
-                required
-              />
-              <datalist id="admin-areas">
-                {BENGALURU_AREAS.filter((a) => a !== 'All Bengaluru').map((a) => (
-                  <option key={a} value={a} />
+            <label className="portal-field">
+              City *
+              <select
+                value={form.city}
+                onChange={(e) => setForm({ ...form, city: e.target.value })}
+              >
+                {STAYORA_CITIES.map((c) => (
+                  <option key={c.name} value={c.name}>
+                    {c.name}
+                  </option>
                 ))}
+              </select>
+            </label>
+            <label className="portal-field">
+              Locality *
+              <input
+                type="text"
+                required
+                list="admin-city-areas"
+                value={form.locality}
+                onChange={(e) => setForm({ ...form, locality: e.target.value })}
+                placeholder="Neighborhood or sector"
+              />
+              <datalist id="admin-city-areas">
+                {getAreasForCity(form.city)
+                  .filter((a) => a !== 'All Areas')
+                  .map((area) => (
+                    <option key={area} value={area} />
+                  ))}
               </datalist>
             </label>
-
-            <label className="admin-field" htmlFor="add-pg-gender">
-              <span>Category</span>
+            <label className="portal-field">
+              Gender Type
               <select
-                id="add-pg-gender"
-                value={addForm.genderType}
-                onChange={(e) => setAddForm((p) => ({ ...p, genderType: e.target.value }))}
+                value={form.genderType}
+                onChange={(e) => setForm({ ...form, genderType: e.target.value })}
               >
+                <option value="Co-living">Co-living</option>
                 <option value="Boys">Boys</option>
                 <option value="Girls">Girls</option>
-                <option value="Co-living">Co-living</option>
-                <option value="Not specified">Not specified</option>
               </select>
             </label>
-
-            <label className="admin-field" htmlFor="add-pg-address">
-              <span>Street address *</span>
+            <label className="portal-field">
+              Address *
               <input
-                id="add-pg-address"
                 type="text"
-                value={addForm.address}
-                onChange={(e) => setAddForm((p) => ({ ...p, address: e.target.value }))}
                 required
+                value={form.address}
+                onChange={(e) => setForm({ ...form, address: e.target.value })}
               />
             </label>
-
-            <label className="admin-field" htmlFor="add-pg-rent">
-              <span>Monthly rent (₹)</span>
+            <label className="portal-field">
+              Monthly Rent (INR)
               <input
-                id="add-pg-rent"
                 type="number"
-                min="0"
-                value={addForm.monthlyRent}
-                onChange={(e) => setAddForm((p) => ({ ...p, monthlyRent: e.target.value }))}
+                min={0}
+                value={form.monthlyRent}
+                onChange={(e) => setForm({ ...form, monthlyRent: e.target.value })}
               />
             </label>
-
-            <label className="admin-field" htmlFor="add-pg-deposit">
-              <span>Security deposit (₹)</span>
+            <label className="portal-field">
+              Security Deposit (INR)
               <input
-                id="add-pg-deposit"
                 type="number"
-                min="0"
-                value={addForm.securityDeposit}
-                onChange={(e) => setAddForm((p) => ({ ...p, securityDeposit: e.target.value }))}
+                min={0}
+                value={form.securityDeposit}
+                onChange={(e) => setForm({ ...form, securityDeposit: e.target.value })}
               />
             </label>
-
-            <label className="admin-field" htmlFor="add-pg-owner">
-              <span>Owner name *</span>
+            <label className="portal-field">
+              Total Beds
               <input
-                id="add-pg-owner"
+                type="number"
+                min={0}
+                value={form.totalBeds}
+                onChange={(e) => setForm({ ...form, totalBeds: e.target.value })}
+              />
+            </label>
+            <label className="portal-field">
+              Available Beds
+              <input
+                type="number"
+                min={0}
+                value={form.availableBeds}
+                onChange={(e) => setForm({ ...form, availableBeds: e.target.value })}
+              />
+            </label>
+            <label className="portal-field">
+              Owner Name *
+              <input
                 type="text"
-                value={addForm.ownerName}
-                onChange={(e) => setAddForm((p) => ({ ...p, ownerName: e.target.value }))}
                 required
+                value={form.ownerName}
+                onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
               />
             </label>
-
-            <label className="admin-field" htmlFor="add-pg-phone">
-              <span>Contact phone *</span>
+            <label className="portal-field">
+              Contact Phone *
               <input
-                id="add-pg-phone"
                 type="tel"
-                value={addForm.contactPhone}
-                onChange={(e) => setAddForm((p) => ({ ...p, contactPhone: e.target.value }))}
                 required
+                value={form.contactPhone}
+                onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
               />
             </label>
-
-            <label className="admin-field" htmlFor="add-pg-photo">
-              <span>Photo path or URL (optional)</span>
+            <label className="portal-field">
+              Photo URL
               <input
-                id="add-pg-photo"
-                type="text"
-                placeholder="/uploads/room-studio.jpg or https://..."
-                value={addForm.photoUrl}
-                onChange={(e) => setAddForm((p) => ({ ...p, photoUrl: e.target.value }))}
+                type="url"
+                value={form.photoUrl}
+                onChange={(e) => setForm({ ...form, photoUrl: e.target.value })}
+                placeholder="https://..."
               />
             </label>
           </div>
 
-          <div className="admin-check-row">
+          <div className="portal-check-row">
             <span>Sharing:</span>
-            {SHARING_CHOICES.map((opt) => (
-              <label key={opt} className="admin-check-pill">
+            {SHARING_OPTIONS.map((item) => (
+              <label key={item} className="portal-check-pill">
                 <input
                   type="checkbox"
-                  checked={addForm.sharingTypes.includes(opt)}
-                  onChange={() => toggleAddList('sharingTypes', opt)}
+                  checked={form.sharingTypes.includes(item)}
+                  onChange={() => toggleListValue('sharingTypes', item)}
                 />
-                <span>{opt}</span>
+                {item}
               </label>
             ))}
           </div>
 
-          <div className="admin-check-row">
+          <div className="portal-check-row">
             <span>Amenities:</span>
-            {AMENITY_CHOICES.map((opt) => (
-              <label key={opt} className="admin-check-pill">
+            {AMENITY_OPTIONS.map((item) => (
+              <label key={item} className="portal-check-pill">
                 <input
                   type="checkbox"
-                  checked={addForm.amenities.includes(opt)}
-                  onChange={() => toggleAddList('amenities', opt)}
+                  checked={form.amenities.includes(item)}
+                  onChange={() => toggleListValue('amenities', item)}
                 />
-                <span>{opt}</span>
+                {item}
               </label>
             ))}
           </div>
 
-          <button type="submit" className="admin-primary-btn" disabled={savingAdd}>
-            {savingAdd ? 'Publishing…' : 'Publish PG listing'}
-          </button>
-        </form>
-      )}
-
-      {editingPg && (
-        <form className="admin-panel-card admin-add-form" onSubmit={handleSaveEdit}>
-          <h2>Edit: {editingPg.name}</h2>
-          <div className="admin-form-grid">
-            <label className="admin-field" htmlFor="edit-name">
-              <span>Name</span>
-              <input
-                id="edit-name"
-                type="text"
-                value={editingPg.name}
-                onChange={(e) => setEditingPg((p) => ({ ...p, name: e.target.value }))}
-                required
-              />
-            </label>
-            <label className="admin-field" htmlFor="edit-locality">
-              <span>Locality</span>
-              <input
-                id="edit-locality"
-                type="text"
-                value={editingPg.locality}
-                onChange={(e) => setEditingPg((p) => ({ ...p, locality: e.target.value }))}
-                required
-              />
-            </label>
-            <label className="admin-field" htmlFor="edit-gender">
-              <span>Category</span>
-              <select
-                id="edit-gender"
-                value={editingPg.genderType}
-                onChange={(e) => setEditingPg((p) => ({ ...p, genderType: e.target.value }))}
-              >
-                <option value="Boys">Boys</option>
-                <option value="Girls">Girls</option>
-                <option value="Co-living">Co-living</option>
-                <option value="Not specified">Not specified</option>
-              </select>
-            </label>
-            <label className="admin-field" htmlFor="edit-rent">
-              <span>Monthly rent (₹)</span>
-              <input
-                id="edit-rent"
-                type="number"
-                value={editingPg.monthlyRent ?? ''}
-                onChange={(e) => setEditingPg((p) => ({ ...p, monthlyRent: e.target.value }))}
-              />
-            </label>
-            <label className="admin-field" htmlFor="edit-phone">
-              <span>Phone</span>
-              <input
-                id="edit-phone"
-                type="text"
-                value={editingPg.contactPhone}
-                onChange={(e) => setEditingPg((p) => ({ ...p, contactPhone: e.target.value }))}
-              />
-            </label>
-            <label className="admin-field" htmlFor="edit-status">
-              <span>Status</span>
-              <select
-                id="edit-status"
-                value={editingPg.verificationStatus}
-                onChange={(e) =>
-                  setEditingPg((p) => ({ ...p, verificationStatus: e.target.value }))
-                }
-              >
-                <option value="verified">Verified (Published)</option>
-                <option value="pending_review">Pending Review (Hidden)</option>
-                <option value="osm_community">OSM Community (Published)</option>
-              </select>
-            </label>
-          </div>
-          <div className="admin-row-actions">
-            <button type="submit" className="admin-primary-btn" disabled={savingEdit}>
-              {savingEdit ? 'Saving…' : 'Save changes'}
-            </button>
-            <button
-              type="button"
-              className="admin-outline-btn"
-              onClick={() => setEditingPg(null)}
-            >
-              Cancel
+          <div className="portal-row-actions">
+            <button type="submit" className="portal-btn-primary" disabled={savingNewPg}>
+              {savingNewPg ? 'Publishing...' : 'Publish Verified PG'}
             </button>
           </div>
         </form>
       )}
 
-      <div className="admin-tabs" role="tablist" aria-label="Admin sections">
+      <div className="portal-tabs" role="tablist" aria-label="Admin sections">
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === 'pending'}
-          className={`admin-tab-btn ${activeTab === 'pending' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('pending')}
+          className={`portal-tab-btn ${tab === 'pending' ? 'is-active' : ''}`}
+          onClick={() => setTab('pending')}
         >
-          Pending submissions ({pendingPgs.length})
+          Pending Approval ({pendingPgs.length})
         </button>
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === 'pgs'}
-          className={`admin-tab-btn ${activeTab === 'pgs' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('pgs')}
+          className={`portal-tab-btn ${tab === 'pgs' ? 'is-active' : ''}`}
+          onClick={() => setTab('pgs')}
         >
-          All PG listings ({pgs.length})
+          All PGs ({pgs.length})
         </button>
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === 'reviews'}
-          className={`admin-tab-btn ${activeTab === 'reviews' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('reviews')}
+          className={`portal-tab-btn ${tab === 'users' ? 'is-active' : ''}`}
+          onClick={() => setTab('users')}
         >
-          Public reviews ({reviews.length})
+          Users ({users.length})
         </button>
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === 'inquiries'}
-          className={`admin-tab-btn ${activeTab === 'inquiries' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('inquiries')}
+          className={`portal-tab-btn ${tab === 'bookings' ? 'is-active' : ''}`}
+          onClick={() => setTab('bookings')}
         >
-          Visit inquiries ({inquiries.length})
+          Bookings ({bookings.length})
+        </button>
+        <button
+          type="button"
+          className={`portal-tab-btn ${tab === 'complaints' ? 'is-active' : ''}`}
+          onClick={() => setTab('complaints')}
+        >
+          Complaints ({complaints.length})
+        </button>
+        <button
+          type="button"
+          className={`portal-tab-btn ${tab === 'inquiries' ? 'is-active' : ''}`}
+          onClick={() => setTab('inquiries')}
+        >
+          Enquiries ({inquiries.length})
+        </button>
+        <button
+          type="button"
+          className={`portal-tab-btn ${tab === 'reviews' ? 'is-active' : ''}`}
+          onClick={() => setTab('reviews')}
+        >
+          Reviews ({reviews.length})
         </button>
       </div>
 
-      {loading && !overview ? (
-        <p className="admin-empty-text">Loading admin records…</p>
-      ) : activeTab === 'pending' ? (
-        <div className="admin-panel-card">
+      {loading && !overview && <p className="portal-empty">Loading platform data...</p>}
+
+      {overview && tab === 'pending' && (
+        <div className="portal-panel">
+          <h2>Owner PG Submissions Awaiting Verification</h2>
           {pendingPgs.length === 0 ? (
-            <p className="admin-empty-text">No pending owner submissions right now.</p>
+            <p className="portal-empty">All owner PG submissions have been reviewed.</p>
           ) : (
-            <ul className="admin-list">
+            <ul className="portal-list">
               {pendingPgs.map((pg) => (
-                <li key={pg._id} className="admin-list-item">
-                  <div className="admin-item-info">
-                    <strong>{pg.name}</strong>
+                <li key={pg._id} className="portal-list-item">
+                  <div className="portal-item-main">
+                    <div className="portal-item-title-row">
+                      <strong>{pg.name}</strong>
+                      <span className="portal-badge portal-badge--warn">pending verification</span>
+                    </div>
                     <p>
-                      {pg.locality}, {pg.address}
+                      {pg.locality} | {pg.genderType} | Rent: {formatInr(pg.monthlyRent)} | Beds:{' '}
+                      {pg.availableBeds ?? 0}/{pg.totalBeds ?? 0}
                     </p>
-                    <p className="admin-item-meta">
-                      Category: {pg.genderType} | Rent:{' '}
-                      {typeof pg.monthlyRent === 'number' ? `₹${pg.monthlyRent}` : 'Not provided'} |
-                      Owner: {pg.ownerName} ({pg.contactPhone}) | Photos: {pg.photos?.length || 0}
-                    </p>
+                    <span className="portal-item-meta">
+                      Owner: {pg.ownerName} ({pg.ownerId?.email || pg.contactEmail || pg.contactPhone})
+                      | Photos: {pg.photos?.length || 0}
+                    </span>
+                    {pg.documents?.length > 0 && (
+                      <div className="portal-doc-links">
+                        {pg.documents.map((doc, idx) => (
+                          <a
+                            key={`${doc.url}-${idx}`}
+                            href={doc.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="portal-doc-link"
+                          >
+                            Verify Doc: {doc.title} ({doc.verified ? 'verified' : 'unverified'})
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <div className="admin-row-actions">
+                  <div className="portal-row-actions">
                     <button
                       type="button"
-                      className="admin-primary-btn"
-                      onClick={() => handleApprovePg(pg._id)}
+                      className="portal-btn-primary"
+                      onClick={() => handleVerifyDocuments(pg)}
                     >
-                      Approve &amp; publish
+                      Verify Docs & Approve
                     </button>
+                    <input
+                      type="text"
+                      className="portal-inline-input"
+                      placeholder="Rejection reason"
+                      value={rejectReasons[pg._id] || ''}
+                      onChange={(e) =>
+                        setRejectReasons((prev) => ({ ...prev, [pg._id]: e.target.value }))
+                      }
+                    />
                     <button
                       type="button"
-                      className="admin-outline-btn"
-                      onClick={() => setEditingPg({ ...pg })}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="admin-danger-btn"
-                      onClick={() => handleDeletePg(pg._id, pg.name)}
+                      className="portal-btn-danger"
+                      onClick={() =>
+                        handlePgUpdate(
+                          pg._id,
+                          {
+                            verificationStatus: 'rejected',
+                            rejectionReason:
+                              rejectReasons[pg._id]?.trim() ||
+                              'Incomplete property details or verification document.',
+                          },
+                          `Rejected "${pg.name}".`
+                        )
+                      }
                     >
                       Reject
                     </button>
@@ -665,48 +678,103 @@ export default function AdminPage() {
             </ul>
           )}
         </div>
-      ) : activeTab === 'pgs' ? (
-        <div className="admin-panel-card">
-          {pgs.length === 0 ? (
-            <p className="admin-empty-text">No PG listings in MongoDB.</p>
-          ) : (
-            <ul className="admin-list">
-              {pgs.map((pg) => (
-                <li key={pg._id} className="admin-list-item">
-                  <div className="admin-item-info">
+      )}
+
+      {overview && tab === 'pgs' && (
+        <div className="portal-panel">
+          <h2>All PG Listings</h2>
+          <ul className="portal-list">
+            {pgs.map((pg) => (
+              <li key={pg._id} className="portal-list-item">
+                <div className="portal-item-main">
+                  <div className="portal-item-title-row">
                     <strong>{pg.name}</strong>
+                    <span className={`portal-badge ${statusBadgeClass(pg.verificationStatus)}`}>
+                      {pg.verificationStatus}
+                    </span>
+                  </div>
+                  <p>
+                    {pg.locality} | {pg.genderType} | {formatInr(pg.monthlyRent)} | Beds:{' '}
+                    {pg.availableBeds ?? 0}/{pg.totalBeds ?? 0}
+                  </p>
+                  <span className="portal-item-meta">
+                    Owner: {pg.ownerName} | Reviews: {pg.reviewCount || 0}
+                  </span>
+                </div>
+                <div className="portal-row-actions">
+                  <button
+                    type="button"
+                    className="portal-btn-outline"
+                    onClick={() => navigate(`/pg/${pg._id}`)}
+                  >
+                    View
+                  </button>
+                  <select
+                    className="portal-inline-select"
+                    value={pg.verificationStatus}
+                    aria-label={`Verification status for ${pg.name}`}
+                    onChange={(e) =>
+                      handlePgUpdate(
+                        pg._id,
+                        { verificationStatus: e.target.value },
+                        `Updated "${pg.name}" to ${e.target.value}.`
+                      )
+                    }
+                  >
+                    <option value="verified">verified</option>
+                    <option value="pending_review">pending_review</option>
+                    <option value="rejected">rejected</option>
+                    <option value="osm_community">osm_community</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="portal-btn-danger"
+                    onClick={() => handleDeletePg(pg._id, pg.name)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {overview && tab === 'users' && (
+        <div className="portal-panel">
+          <h2>Students & PG Owners</h2>
+          {users.length === 0 ? (
+            <p className="portal-empty">No registered students or owners yet.</p>
+          ) : (
+            <ul className="portal-list">
+              {users.map((u) => (
+                <li key={u._id} className="portal-list-item">
+                  <div className="portal-item-main">
+                    <div className="portal-item-title-row">
+                      <strong>{u.name}</strong>
+                      <span className="portal-badge">{u.role}</span>
+                      <span className={`portal-badge ${statusBadgeClass(u.status)}`}>
+                        {u.status}
+                      </span>
+                    </div>
                     <p>
-                      {pg.locality} — {pg.address}
-                    </p>
-                    <p className="admin-item-meta">
-                      Status: {pg.verificationStatus} | Category: {pg.genderType} | Rent:{' '}
-                      {typeof pg.monthlyRent === 'number' ? `₹${pg.monthlyRent}` : 'Not provided'} |
-                      Reviews: {pg.reviewCount || 0}
+                      {u.email} {u.phone ? `| ${u.phone}` : ''}
                     </p>
                   </div>
-                  <div className="admin-row-actions">
-                    {pg.verificationStatus === 'pending_review' && (
-                      <button
-                        type="button"
-                        className="admin-primary-btn"
-                        onClick={() => handleApprovePg(pg._id)}
-                      >
-                        Approve
-                      </button>
-                    )}
+                  <div className="portal-row-actions">
                     <button
                       type="button"
-                      className="admin-outline-btn"
-                      onClick={() => setEditingPg({ ...pg })}
+                      className="portal-btn-outline"
+                      onClick={() => handleUserStatus(u)}
                     >
-                      Edit
+                      {u.status === 'active' ? 'Suspend' : 'Activate'}
                     </button>
                     <button
                       type="button"
-                      className="admin-danger-btn"
-                      onClick={() => handleDeletePg(pg._id, pg.name)}
+                      className="portal-btn-danger"
+                      onClick={() => handleDeleteUser(u)}
                     >
-                      Delete
+                      Delete user
                     </button>
                   </div>
                 </li>
@@ -714,69 +782,136 @@ export default function AdminPage() {
             </ul>
           )}
         </div>
-      ) : activeTab === 'reviews' ? (
-        <div className="admin-panel-card">
-          {reviews.length === 0 ? (
-            <p className="admin-empty-text">No public reviews submitted yet.</p>
+      )}
+
+      {overview && tab === 'bookings' && (
+        <div className="portal-panel">
+          <h2>All Booking Requests</h2>
+          {bookings.length === 0 ? (
+            <p className="portal-empty">No booking requests yet.</p>
           ) : (
-            <ul className="admin-list">
-              {reviews.map((rev) => (
-                <li key={rev._id} className="admin-list-item">
-                  <div className="admin-item-info">
-                    <strong>
-                      {rev.reviewerName} ({rev.rating} / 5)
-                    </strong>
-                    <p>{rev.comment}</p>
-                    <p className="admin-item-meta">
-                      PG: {rev.pgId?.name || 'Unknown'} ({rev.pgId?.locality || 'Bengaluru'})
+            <ul className="portal-list">
+              {bookings.map((b) => (
+                <li key={b._id} className="portal-list-item">
+                  <div className="portal-item-main">
+                    <div className="portal-item-title-row">
+                      <strong>
+                        {b.studentId?.name || 'Student'} - {b.pgId?.name || 'PG'}
+                      </strong>
+                      <span className={`portal-badge ${statusBadgeClass(b.status)}`}>
+                        {b.status}
+                      </span>
+                    </div>
+                    <p>
+                      {b.roomType} room | Move-in: {b.moveInDate} | Rent: {formatInr(b.monthlyRent)}
                     </p>
-                  </div>
-                  <div className="admin-row-actions">
-                    <button
-                      type="button"
-                      className="admin-danger-btn"
-                      onClick={() => handleDeleteReview(rev._id)}
-                    >
-                      Delete review
-                    </button>
+                    <span className="portal-item-meta">
+                      Ref: {b.referenceId} | Owner: {b.ownerId?.name || 'Unassigned'}
+                    </span>
                   </div>
                 </li>
               ))}
             </ul>
           )}
         </div>
-      ) : (
-        <div className="admin-panel-card">
-          {inquiries.length === 0 ? (
-            <p className="admin-empty-text">No visit inquiries yet.</p>
+      )}
+
+      {overview && tab === 'complaints' && (
+        <div className="portal-panel">
+          <h2>Student Complaints & Safety Reports</h2>
+          {complaints.length === 0 ? (
+            <p className="portal-empty">No student complaints filed.</p>
           ) : (
-            <ul className="admin-list">
-              {inquiries.map((inq) => (
-                <li key={inq._id} className="admin-list-item">
-                  <div className="admin-item-info">
-                    <strong>
-                      {inq.referenceId}: {inq.name} ({inq.phone})
-                    </strong>
+            <ul className="portal-list">
+              {complaints.map((cmp) => (
+                <li key={cmp._id} className="portal-list-item">
+                  <div className="portal-item-main">
+                    <div className="portal-item-title-row">
+                      <strong>{cmp.subject}</strong>
+                      <span className={`portal-badge ${statusBadgeClass(cmp.status)}`}>
+                        {cmp.status}
+                      </span>
+                    </div>
                     <p>
-                      PG: {inq.pgId?.name || 'Unknown'} | Visit date: {inq.preferredDate}
+                      {cmp.pgId?.name || 'PG'} | By: {cmp.studentId?.name || 'Student'} ({cmp.studentId?.email})
                     </p>
-                    {inq.notes && <p className="admin-item-meta">Notes: {inq.notes}</p>}
+                    <p>{cmp.description}</p>
+                    <span className="portal-item-meta">Ref: {cmp.referenceId}</span>
                   </div>
-                  <div className="admin-row-actions">
+                  <div className="portal-row-actions">
                     <select
-                      aria-label={`Status for ${inq.referenceId}`}
-                      value={inq.status || 'pending'}
-                      onChange={(e) => handleInquiryStatus(inq._id, e.target.value)}
-                      className="admin-status-select"
+                      className="portal-inline-select"
+                      value={complaintStatus[cmp._id] || cmp.status}
+                      onChange={(e) =>
+                        setComplaintStatus((prev) => ({ ...prev, [cmp._id]: e.target.value }))
+                      }
                     >
-                      <option value="pending">Pending</option>
-                      <option value="contacted">Contacted</option>
-                      <option value="closed">Closed</option>
+                      <option value="open">open</option>
+                      <option value="in_review">in_review</option>
+                      <option value="resolved">resolved</option>
+                    </select>
+                    <input
+                      type="text"
+                      className="portal-inline-input"
+                      placeholder="Resolution notes"
+                      value={complaintNotes[cmp._id] ?? cmp.adminNotes ?? ''}
+                      onChange={(e) =>
+                        setComplaintNotes((prev) => ({ ...prev, [cmp._id]: e.target.value }))
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="portal-btn-primary"
+                      onClick={() => handleSaveComplaint(cmp)}
+                    >
+                      Update
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {overview && tab === 'inquiries' && (
+        <div className="portal-panel">
+          <h2>Visit Enquiries</h2>
+          {inquiries.length === 0 ? (
+            <p className="portal-empty">No enquiries logged yet.</p>
+          ) : (
+            <ul className="portal-list">
+              {inquiries.map((inq) => (
+                <li key={inq._id} className="portal-list-item">
+                  <div className="portal-item-main">
+                    <strong>
+                      {inq.name} ({inq.phone})
+                    </strong>
+                    <p>
+                      PG: {inq.pgId?.name || 'Removed'} | Ref: {inq.referenceId} | Preferred:{' '}
+                      {inq.preferredDate || 'Flexible'}
+                    </p>
+                  </div>
+                  <div className="portal-row-actions">
+                    <select
+                      className="portal-inline-select"
+                      value={inq.status}
+                      onChange={async (e) => {
+                        await adminUpdateInquiry(token, inq._id, e.target.value);
+                        await loadOverview();
+                      }}
+                    >
+                      <option value="pending">pending</option>
+                      <option value="contacted">contacted</option>
+                      <option value="closed">closed</option>
                     </select>
                     <button
                       type="button"
-                      className="admin-danger-btn"
-                      onClick={() => handleDeleteInquiry(inq._id)}
+                      className="portal-btn-danger"
+                      onClick={async () => {
+                        await adminDeleteInquiry(token, inq._id);
+                        await loadOverview();
+                      }}
                     >
                       Delete
                     </button>
@@ -787,6 +922,42 @@ export default function AdminPage() {
           )}
         </div>
       )}
-    </div>
+
+      {overview && tab === 'reviews' && (
+        <div className="portal-panel">
+          <h2>Public Review Moderation</h2>
+          {reviews.length === 0 ? (
+            <p className="portal-empty">No reviews posted yet.</p>
+          ) : (
+            <ul className="portal-list">
+              {reviews.map((rev) => (
+                <li key={rev._id} className="portal-list-item">
+                  <div className="portal-item-main">
+                    <strong>
+                      {rev.reviewerName} - {rev.rating} / 5 stars
+                    </strong>
+                    <p>{rev.comment}</p>
+                    <span className="portal-item-meta">PG: {rev.pgId?.name || 'Removed'}</span>
+                  </div>
+                  <div className="portal-row-actions">
+                    <button
+                      type="button"
+                      className="portal-btn-danger"
+                      onClick={async () => {
+                        await adminDeleteReview(token, rev._id);
+                        setNotice('Review deleted and rating recalculated.');
+                        await loadOverview();
+                      }}
+                    >
+                      Remove review
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </section>
   );
 }

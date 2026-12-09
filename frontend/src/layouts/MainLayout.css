@@ -13,7 +13,7 @@
   height: var(--nav-height);
   background-color: var(--color-header-glass);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--color-navy-hover);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .header-inner {
@@ -31,15 +31,15 @@
   background: none;
   border: none;
   padding: var(--space-1) 0;
-  color: var(--color-peach);
+  color: var(--color-rose-cta);
 }
 
 .brand-wordmark {
   font-family: var(--font-display);
   font-size: 1.45rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.025em;
-  color: var(--color-surface);
+  color: var(--color-navy);
 }
 
 .header-nav {
@@ -53,25 +53,25 @@
   align-items: center;
   gap: var(--space-2);
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  padding: 0.45rem 0.9rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: var(--space-2) var(--space-3);
   font-size: var(--text-sm);
   font-weight: 500;
-  color: var(--color-on-navy-muted);
+  color: var(--color-ink-secondary);
   white-space: nowrap;
-  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  transition: color 160ms ease, border-color 160ms ease;
 }
 
 .nav-item:hover {
-  color: var(--color-surface);
-  background-color: var(--color-navy-hover);
+  color: var(--color-navy);
 }
 
 .nav-item.is-active {
-  color: var(--color-surface);
-  background-color: var(--color-navy-hover);
-  border-color: var(--color-peach-border);
+  color: var(--color-navy);
+  font-weight: 700;
+  border-bottom-color: var(--color-rose-cta);
 }
 
 .nav-count {
@@ -82,18 +82,18 @@
   height: 1.25rem;
   padding-inline: 0.35rem;
   border-radius: var(--radius-pill);
-  background-color: var(--color-peach);
-  color: var(--color-navy);
+  background-color: var(--color-rose-cta);
+  color: var(--color-surface);
   font-size: var(--text-xs);
   font-weight: 700;
 }
 
 .nav-cta {
-  padding: 0.48rem 1rem;
+  padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-pill);
-  border: 1px solid var(--color-peach);
-  background-color: var(--color-peach);
-  color: var(--color-navy);
+  border: 1px solid var(--color-rose-cta);
+  background-color: var(--color-rose-cta);
+  color: var(--color-surface);
   font-size: var(--text-sm);
   font-weight: 700;
   white-space: nowrap;
@@ -102,8 +102,8 @@
 
 .nav-cta:hover,
 .nav-cta.is-active {
-  background-color: var(--color-peach-hover);
-  border-color: var(--color-peach-hover);
+  background-color: var(--color-rose-cta-hover);
+  border-color: var(--color-rose-cta-hover);
 }
 
 .layout-main {
@@ -115,6 +115,10 @@
   border-top: 1px solid var(--color-border);
   background-color: var(--color-surface-muted);
   padding-block: var(--space-8);
+}
+
+.layout-shell:has(.auth-hero-section) .site-footer {
+  margin-top: 0;
 }
 
 .footer-inner {
@@ -150,7 +154,7 @@
   text-underline-offset: 3px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 820px) {
   .site-header {
     height: auto;
     min-height: var(--nav-height);

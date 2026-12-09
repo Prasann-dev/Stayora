@@ -3,29 +3,51 @@
 /* Hallmark · waive 7b · surface: absolute · Pure #FFFFFF cards match the Deep Navy & Peach Rose reference mockup */
 
 :root {
-  /* Brand Palette — Deep Navy & Warm Peach Rose */
+  /* Brand Palette — Rose Blush, Deep Charcoal & Mint */
   --color-navy: #1E293B;
   --color-navy-hover: #0F172A;
   --color-navy-soft: #E2E8F0;
   --color-navy-border: rgba(30, 41, 59, 0.22);
 
-  --color-peach: #FDA4AF;
-  --color-peach-hover: #FB8596;
+  --color-rose-cta: #F25C78;
+  --color-rose-cta-hover: #DF4664;
+  --color-mint-soft: #E3F5E9;
+  --color-mint-ink: #1F5E3B;
+  --color-mint-border: rgba(31, 94, 59, 0.18);
+  --color-blush-soft: #FDE8EE;
+  --color-blush-ink: #9B304D;
+  --gradient-hero-blush: linear-gradient(100deg, #EEA0B9 0%, #F4B9CC 38%, rgba(246, 206, 219, 0.52) 58%, rgba(212, 241, 225, 0.36) 100%);
+  --color-hero-petal: rgba(255, 255, 255, 0.16);
+  --color-hero-wave-mint: #D4F0E0;
+  --shadow-hero-text: 0 1px 10px rgba(155, 48, 77, 0.22);
+  --gradient-city-scrim: linear-gradient(180deg, rgba(15, 23, 42, 0) 36%, rgba(15, 23, 42, 0.8) 100%);
+  --gradient-page-glow: radial-gradient(circle at 96% 94%, rgba(244, 180, 198, 0.42) 0%, rgba(227, 245, 233, 0.34) 22%, transparent 44%);
+
+  --color-peach: #F79EB3;
+  --color-peach-hover: #EE7E99;
   --color-peach-warm: #FB923C;
-  --color-peach-price: #D95A2B;
-  --color-peach-soft: #FFE4E6;
-  --color-peach-border: rgba(253, 164, 175, 0.55);
+  --color-peach-price: #D94862;
+  --color-peach-soft: #FFE8EE;
+  --color-peach-border: rgba(242, 92, 120, 0.32);
 
   /* Surfaces & Canvas */
-  --color-bg: #FFF7F4;
+  --color-bg: #FFFCFC;
   --color-surface: #FFFFFF;
-  --color-surface-muted: #FDECE7;
-  --color-surface-tint: #F7D8CF;
-  --color-header-glass: rgba(30, 41, 59, 0.96);
+  --color-surface-muted: #FDF2F5;
+  --color-surface-tint: #F8DCE3;
+  --color-header-glass: rgba(255, 255, 255, 0.96);
   --color-overlay-light: rgba(255, 255, 255, 0.95);
   --color-overlay-dark: rgba(30, 41, 59, 0.84);
   --color-scrim-pill: rgba(255, 255, 255, 0.2);
   --gradient-card-scrim: linear-gradient(180deg, rgba(15, 23, 42, 0.16) 0%, rgba(15, 23, 42, 0.88) 100%);
+  --gradient-auth-backdrop: linear-gradient(108deg, rgba(22, 29, 49, 0.84) 0%, rgba(36, 44, 68, 0.56) 44%, rgba(255, 228, 230, 0.86) 76%, rgba(255, 247, 244, 0.96) 100%);
+  --gradient-auth-cta: linear-gradient(95deg, #1E293B 0%, #9D4E6D 52%, #FB923C 100%);
+  --gradient-auth-cta-hover: linear-gradient(95deg, #0F172A 0%, #833C5A 52%, #EA580C 100%);
+  --gradient-auth-orb: radial-gradient(circle, rgba(253, 164, 175, 0.52) 0%, rgba(251, 146, 60, 0.16) 55%, transparent 72%);
+  --color-auth-card-bg: rgba(255, 251, 250, 0.96);
+  --color-auth-muted: rgba(248, 250, 252, 0.86);
+  --color-auth-ring: rgba(253, 164, 175, 0.42);
+  --color-auth-panel: rgba(248, 250, 252, 0.94);
 
   /* Ink & Hierarchy */
   --color-ink: #1E293B;
@@ -74,6 +96,7 @@
   --space-4: 1rem;
   --space-5: 1.25rem;
   --space-6: 1.5rem;
+  --space-7: 1.75rem;
   --space-8: 2rem;
   --space-10: 2.5rem;
   --space-12: 3rem;

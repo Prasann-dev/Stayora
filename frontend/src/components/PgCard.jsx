@@ -155,7 +155,11 @@ export default function PgCard({ pg, isFocused = false, onFocusMap = null }) {
             {pg.genderType && pg.genderType !== 'Not specified' && (
               <span className="gender-pill">{pg.genderType}</span>
             )}
-            <span className="locality-pill">{pg.locality || 'Not provided'}</span>
+            <span className="locality-pill">
+              {pg.locality || 'Not provided'}
+              {pg.city && pg.locality !== pg.city ? `, ${pg.city}` : ''}
+              {typeof pg.distanceKm === 'number' ? ` (${pg.distanceKm} km)` : ''}
+            </span>
             <span className="rating-badge">
               {pg.reviewCount > 0 && pg.ratingAverage !== null
                 ? `${pg.ratingAverage.toFixed(1)} / 5 (${pg.reviewCount})`

@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { requireAdmin } from '../middleware/authMiddleware.js';
+import { requireRole } from '../middleware/authMiddleware.js';
 import { signJwt, verifyJwt } from '../utils/jwt.js';
-import { buildRatingBreakdown } from '../utils/pgHelpers.js';
+import { hashPassword, verifyPassword } from '../utils/password.js';
+import { buildEditablePgUpdates, buildRatingBreakdown } from '../utils/pgHelpers.js';
+import { haversineDistanceKm } from '../controllers/pgController.js';
 
 function createMockRes() {
   return {
@@ -19,15 +21,15 @@ function createMockRes() {
   };
 }
 
-test('signJwt and verifyJwt validate HS256 admin tokens and reject tampering', () => {
+test('signJwt and verifyJwt validate HS256 user tokens and reject tampering', () => {
   const prev = process.env.JWT_SECRET;
   process.env.JWT_SECRET = 'unit-test-secret-key';
 
   try {
-    const token = signJwt({ role: 'admin', email: 'admin@stayora.local' });
+    const token = signJwt({ sub: '507f1f77bcf86cd799439011', role: 'owner', email: 'owner@stayora.local' });
     const decoded = verifyJwt(token);
-    assert.equal(decoded.role, 'admin');
-    assert.equal(decoded.email, 'admin@stayora.local');
+    assert.equal(decoded.role, 'owner');
+    assert.equal(decoded.sub, '507f1f77bcf86cd799439011');
 
     assert.throws(() => verifyJwt(`${token}tampered`), {
       message: 'Invalid token signature.',
@@ -38,39 +40,68 @@ test('signJwt and verifyJwt validate HS256 admin tokens and reject tampering', (
   }
 });
 
-test('requireAdmin blocks missing or non-admin tokens and passes valid admin JWT', () => {
-  const prev = process.env.JWT_SECRET;
-  process.env.JWT_SECRET = 'unit-test-secret-key';
+test('hashPassword and verifyPassword verify matching passwords and reject wrong ones', () => {
+  const hash = hashPassword('Stayora@2026');
+  assert.equal(verifyPassword('Stayora@2026', hash), true);
+  assert.equal(verifyPassword('wrong-password', hash), false);
+});
 
-  try {
-    const missingRes = createMockRes();
-    let nextCalled = false;
-    requireAdmin({ headers: {} }, missingRes, () => {
-      nextCalled = true;
-    });
-    assert.equal(nextCalled, false);
-    assert.equal(missingRes.statusCode, 401);
+test('requireRole enforces strict RBAC between student, owner, and admin', () => {
+  const adminOnly = requireRole('admin');
+  const ownerOnly = requireRole('owner');
 
-    const userToken = signJwt({ role: 'user' });
-    const forbiddenRes = createMockRes();
-    requireAdmin({ headers: { authorization: `Bearer ${userToken}` } }, forbiddenRes, () => {
-      nextCalled = true;
-    });
-    assert.equal(nextCalled, false);
-    assert.equal(forbiddenRes.statusCode, 403);
+  const unauthRes = createMockRes();
+  let nextCalled = false;
+  adminOnly({}, unauthRes, () => {
+    nextCalled = true;
+  });
+  assert.equal(nextCalled, false);
+  assert.equal(unauthRes.statusCode, 401);
 
-    const adminToken = signJwt({ role: 'admin', email: 'admin@stayora.local' });
-    const okReq = { headers: { authorization: `Bearer ${adminToken}` } };
-    const okRes = createMockRes();
-    requireAdmin(okReq, okRes, () => {
-      nextCalled = true;
-    });
-    assert.equal(nextCalled, true);
-    assert.equal(okReq.admin.role, 'admin');
-  } finally {
-    if (prev !== undefined) process.env.JWT_SECRET = prev;
-    else delete process.env.JWT_SECRET;
-  }
+  const studentForbiddenRes = createMockRes();
+  adminOnly({ user: { role: 'student' } }, studentForbiddenRes, () => {
+    nextCalled = true;
+  });
+  assert.equal(nextCalled, false);
+  assert.equal(studentForbiddenRes.statusCode, 403);
+
+  const studentOwnerRes = createMockRes();
+  ownerOnly({ user: { role: 'student' } }, studentOwnerRes, () => {
+    nextCalled = true;
+  });
+  assert.equal(nextCalled, false);
+  assert.equal(studentOwnerRes.statusCode, 403);
+
+  const okRes = createMockRes();
+  ownerOnly({ user: { role: 'owner' } }, okRes, () => {
+    nextCalled = true;
+  });
+  assert.equal(nextCalled, true);
+});
+
+test('buildEditablePgUpdates isolates admin-only verification fields from owners', () => {
+  const ownerUpdates = buildEditablePgUpdates(
+    {
+      name: 'Sunrise PG',
+      monthlyRent: 9500,
+      availableBeds: 6,
+      verificationStatus: 'verified',
+      rejectionReason: 'bypass attempt',
+    },
+    { allowAdminFields: false }
+  );
+
+  assert.equal(ownerUpdates.name, 'Sunrise PG');
+  assert.equal(ownerUpdates.monthlyRent, 9500);
+  assert.equal(ownerUpdates.availableBeds, 6);
+  assert.equal('verificationStatus' in ownerUpdates, false);
+  assert.equal('rejectionReason' in ownerUpdates, false);
+
+  const adminUpdates = buildEditablePgUpdates(
+    { verificationStatus: 'verified', rejectionReason: '' },
+    { allowAdminFields: true }
+  );
+  assert.equal(adminUpdates.verificationStatus, 'verified');
 });
 
 test('buildRatingBreakdown counts 1 to 5 star public reviews accurately', () => {
@@ -81,4 +112,10 @@ test('buildRatingBreakdown counts 1 to 5 star public reviews accurately', () => 
     { rating: 2 },
   ]);
   assert.deepEqual(counts, { 5: 2, 4: 1, 3: 0, 2: 1, 1: 0 });
+});
+
+test('haversineDistanceKm computes realistic distance between Bengaluru neighborhoods', () => {
+  assert.equal(haversineDistanceKm(12.9352, 77.6245, 12.9352, 77.6245), 0);
+  const km = haversineDistanceKm(12.9352, 77.6245, 12.9719, 77.6412);
+  assert.ok(km > 3.5 && km < 5.5, `Expected ~4.5 km, got ${km}`);
 });

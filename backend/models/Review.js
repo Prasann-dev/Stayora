@@ -8,6 +8,12 @@ const reviewSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    studentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
     reviewerName: {
       type: String,
       required: true,

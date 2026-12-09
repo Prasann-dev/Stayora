@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import PgMap from '../components/PgMap.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useStayora } from '../context/StayoraContext.jsx';
 import {
+  createStudentBooking,
   fetchPgById,
   fetchPgReviews,
   submitPgReview,
@@ -61,6 +63,7 @@ function StarRow({ rating, size = 16 }) {
 }
 
 export default function PgDetailsPage({ pgId }) {
+  const { user, token } = useAuth();
   const { navigate, isSaved, toggleSave } = useStayora();
   const [pg, setPg] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -78,6 +81,14 @@ export default function PgDetailsPage({ pgId }) {
   const [formError, setFormError] = useState('');
   const [confirmation, setConfirmation] = useState(null);
 
+  // Student booking state
+  const [roomType, setRoomType] = useState('Single');
+  const [moveInDate, setMoveInDate] = useState(getTomorrowIso);
+  const [bookingNotes, setBookingNotes] = useState('');
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState('');
+  const [bookingConfirmation, setBookingConfirmation] = useState(null);
+
   // Public Google-style reviews state
   const [reviewSort, setReviewSort] = useState('newest');
   const [reviewerName, setReviewerName] = useState('');
@@ -85,6 +96,14 @@ export default function PgDetailsPage({ pgId }) {
   const [comment, setComment] = useState('');
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewError, setReviewError] = useState('');
+
+  useEffect(() => {
+    if (user) {
+      setName((prev) => prev || user.name || '');
+      setPhone((prev) => prev || user.phone || '');
+      setReviewerName((prev) => prev || user.name || '');
+    }
+  }, [user]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -189,18 +208,41 @@ export default function PgDetailsPage({ pgId }) {
 
     setSubmitting(true);
     try {
-      const result = await submitVisitInquiry({
-        pgId: pg._id,
-        name,
-        phone,
-        preferredDate,
-        notes,
-      });
+      const result = await submitVisitInquiry(
+        {
+          pgId: pg._id,
+          name,
+          phone,
+          preferredDate,
+          notes,
+        },
+        token
+      );
       setConfirmation(result.inquiry);
     } catch (err) {
       setFormError(err.message || 'Unable to save visit inquiry right now.');
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleBookingSubmit(e) {
+    e.preventDefault();
+    setBookingError('');
+    setBookingSubmitting(true);
+    try {
+      const booking = await createStudentBooking(token, {
+        pgId: pg._id,
+        roomType,
+        moveInDate,
+        notes: bookingNotes,
+      });
+      setBookingConfirmation(booking);
+      setBookingNotes('');
+    } catch (err) {
+      setBookingError(err.message || 'Unable to submit booking request.');
+    } finally {
+      setBookingSubmitting(false);
     }
   }
 
@@ -214,11 +256,15 @@ export default function PgDetailsPage({ pgId }) {
 
     setReviewSubmitting(true);
     try {
-      const result = await submitPgReview(pg._id, {
-        reviewerName: reviewerName.trim(),
-        rating: Number(rating),
-        comment: comment.trim(),
-      });
+      const result = await submitPgReview(
+        pg._id,
+        {
+          reviewerName: reviewerName.trim(),
+          rating: Number(rating),
+          comment: comment.trim(),
+        },
+        token
+      );
       setPg((prev) => ({
         ...prev,
         ratingAverage: result.ratingAverage,
@@ -677,6 +723,90 @@ export default function PgDetailsPage({ pgId }) {
               </p>
             ) : (
               <p className="price-highlight-missing">Rent: Not provided</p>
+            )}
+            {pg.totalBeds > 0 && (
+              <span className="price-highlight-label">
+                {pg.availableBeds ?? 0} of {pg.totalBeds} beds available
+              </span>
+            )}
+          </div>
+
+          <div className="booking-card">
+            {user?.role === 'student' ? (
+              bookingConfirmation ? (
+                <div className="booking-success" role="status">
+                  <h3>Booking request sent</h3>
+                  <p>
+                    Reference <strong>{bookingConfirmation.referenceId}</strong> ({bookingConfirmation.roomType} room, move-in {bookingConfirmation.moveInDate}) has been sent to the PG owner.
+                  </p>
+                  <button
+                    type="button"
+                    className="primary-btn"
+                    onClick={() => navigate('/student')}
+                  >
+                    Track in Student Dashboard
+                  </button>
+                </div>
+              ) : (
+                <form className="booking-form" onSubmit={handleBookingSubmit}>
+                  <h3>Request bed booking</h3>
+                  <label className="form-group" htmlFor="booking-room-type">
+                    <span>Room sharing</span>
+                    <select
+                      id="booking-room-type"
+                      value={roomType}
+                      onChange={(e) => setRoomType(e.target.value)}
+                    >
+                      <option value="Single">Single</option>
+                      <option value="Double">Double</option>
+                      <option value="Triple">Triple</option>
+                    </select>
+                  </label>
+                  <label className="form-group" htmlFor="booking-move-in">
+                    <span>Expected move-in date</span>
+                    <input
+                      id="booking-move-in"
+                      type="date"
+                      min={new Date().toISOString().split('T')[0]}
+                      value={moveInDate}
+                      onChange={(e) => setMoveInDate(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <label className="form-group" htmlFor="booking-notes">
+                    <span>Notes for owner (optional)</span>
+                    <input
+                      id="booking-notes"
+                      type="text"
+                      value={bookingNotes}
+                      onChange={(e) => setBookingNotes(e.target.value)}
+                      placeholder="Course, workplace, or preference"
+                    />
+                  </label>
+                  {bookingError && <p className="form-error">{bookingError}</p>}
+                  <button type="submit" className="primary-btn" disabled={bookingSubmitting}>
+                    {bookingSubmitting ? 'Sending request...' : 'Request booking'}
+                  </button>
+                </form>
+              )
+            ) : (
+              <div className="booking-form">
+                <h3>Book a bed at this PG</h3>
+                <p className="contact-missing-note">
+                  {user
+                    ? `Signed in as ${user.role}. Only student accounts can submit bed booking requests.`
+                    : 'Sign in with a student account to send a booking request to the PG owner.'}
+                </p>
+                {!user && (
+                  <button
+                    type="button"
+                    className="primary-btn"
+                    onClick={() => navigate('/auth?role=student')}
+                  >
+                    Sign in as Student
+                  </button>
+                )}
+              </div>
             )}
           </div>
 

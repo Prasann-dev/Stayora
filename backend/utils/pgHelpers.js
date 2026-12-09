@@ -3,8 +3,12 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
+import { Booking } from '../models/Booking.js';
+import { Complaint } from '../models/Complaint.js';
 import { PgListing } from '../models/PgListing.js';
 import { Review } from '../models/Review.js';
+import { SavedPlace } from '../models/SavedPlace.js';
+import { VisitInquiry } from '../models/VisitInquiry.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const UPLOADS_DIR = path.resolve(__dirname, '../uploads');
@@ -67,7 +71,10 @@ export async function persistSubmittedPhotos(rawPhotos = [], fallbackAttribution
         attribution,
         permissionConfirmed: true,
       });
-    } else if (typeof item.url === 'string' && (/^https?:\/\//i.test(item.url.trim()) || item.url.trim().startsWith('/uploads/'))) {
+    } else if (
+      typeof item.url === 'string' &&
+      (/^https?:\/\//i.test(item.url.trim()) || item.url.trim().startsWith('/uploads/'))
+    ) {
       savedPhotos.push({
         url: item.url.trim(),
         license,
@@ -80,12 +87,24 @@ export async function persistSubmittedPhotos(rawPhotos = [], fallbackAttribution
   return savedPhotos;
 }
 
+function sanitizeDocuments(rawDocs = []) {
+  if (!Array.isArray(rawDocs)) return [];
+  return rawDocs
+    .filter((doc) => doc?.title?.trim() && doc?.url?.trim())
+    .slice(0, 5)
+    .map((doc) => ({
+      title: doc.title.trim(),
+      url: doc.url.trim(),
+      verified: Boolean(doc.verified),
+    }));
+}
+
 export async function createPgListingFromPayload(body = {}, options = {}) {
   const name = body.name?.trim();
   const locality = body.locality?.trim();
   const address = body.address?.trim();
   const contactPhone = body.contactPhone?.trim();
-  const ownerName = body.ownerName?.trim();
+  const ownerName = body.ownerName?.trim() || options.defaultOwnerName || '';
 
   if (!name || !locality || !address || !contactPhone || contactPhone.length < 8 || !ownerName) {
     const err = new Error(
@@ -103,8 +122,16 @@ export async function createPgListingFromPayload(body = {}, options = {}) {
 
   const monthlyRent = parseOptionalNumber(body.monthlyRent);
   const securityDeposit = parseOptionalNumber(body.securityDeposit);
-  if (Number.isNaN(monthlyRent) || Number.isNaN(securityDeposit)) {
-    const err = new Error('Monthly rent and deposit must be valid positive numbers.');
+  const totalBeds = parseOptionalNumber(body.totalBeds) ?? 0;
+  const availableBeds = parseOptionalNumber(body.availableBeds) ?? totalBeds;
+
+  if (
+    Number.isNaN(monthlyRent) ||
+    Number.isNaN(securityDeposit) ||
+    Number.isNaN(totalBeds) ||
+    Number.isNaN(availableBeds)
+  ) {
+    const err = new Error('Rent, deposit, and bed counts must be valid non-negative numbers.');
     err.statusCode = 400;
     throw err;
   }
@@ -119,8 +146,15 @@ export async function createPgListingFromPayload(body = {}, options = {}) {
   ) {
     const lat = Number(body.location.lat);
     const lng = Number(body.location.lng);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 12.6 || lat > 13.3 || lng < 77.3 || lng > 78.0) {
-      const err = new Error('Coordinates must fall within Bengaluru.');
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      lat < 6 ||
+      lat > 38 ||
+      lng < 68 ||
+      lng > 98
+    ) {
+      const err = new Error('Coordinates must fall within India.');
       err.statusCode = 400;
       throw err;
     }
@@ -128,15 +162,18 @@ export async function createPgListingFromPayload(body = {}, options = {}) {
   }
 
   const photos = await persistSubmittedPhotos(body.photos || [], ownerName);
+  const documents = sanitizeDocuments(body.documents);
 
   return PgListing.create({
     name,
     locality,
     address,
-    city: 'Bengaluru',
+    city: body.city?.trim() || 'Bengaluru',
     location,
     monthlyRent,
     securityDeposit,
+    totalBeds,
+    availableBeds: Math.min(availableBeds, totalBeds || availableBeds),
     sharingTypes: Array.isArray(body.sharingTypes)
       ? body.sharingTypes.map((s) => String(s).trim()).filter(Boolean)
       : [],
@@ -149,8 +186,10 @@ export async function createPgListingFromPayload(body = {}, options = {}) {
     contactPhone,
     contactEmail: body.contactEmail?.trim() || 'Not provided',
     website: body.website?.trim() || null,
+    ownerId: options.ownerId || null,
     ownerName,
     photos,
+    documents,
     sourceType: options.sourceType || 'owner_submission',
     sourceName: options.sourceName || 'Owner Submission',
     sourceUrl: null,
@@ -160,6 +199,65 @@ export async function createPgListingFromPayload(body = {}, options = {}) {
     ratingAverage: null,
     reviewCount: 0,
   });
+}
+
+export function buildEditablePgUpdates(body = {}, { allowAdminFields = false } = {}) {
+  const updates = {};
+
+  if (typeof body.name === 'string' && body.name.trim()) updates.name = body.name.trim();
+  if (typeof body.city === 'string' && body.city.trim()) updates.city = body.city.trim();
+  if (typeof body.locality === 'string' && body.locality.trim()) updates.locality = body.locality.trim();
+  if (typeof body.address === 'string' && body.address.trim()) updates.address = body.address.trim();
+  if (typeof body.contactPhone === 'string' && body.contactPhone.trim()) updates.contactPhone = body.contactPhone.trim();
+  if (typeof body.contactEmail === 'string' && body.contactEmail.trim()) updates.contactEmail = body.contactEmail.trim();
+  if (typeof body.ownerName === 'string' && body.ownerName.trim()) updates.ownerName = body.ownerName.trim();
+  if (typeof body.website === 'string') updates.website = body.website.trim() || null;
+
+  if (['Boys', 'Girls', 'Co-living', 'Not specified'].includes(body.genderType)) {
+    updates.genderType = body.genderType;
+  }
+  if (Array.isArray(body.sharingTypes)) {
+    updates.sharingTypes = body.sharingTypes.map((s) => String(s).trim()).filter(Boolean);
+  }
+  if (Array.isArray(body.amenities)) {
+    updates.amenities = body.amenities.map((a) => String(a).trim()).filter(Boolean);
+  }
+  if (Array.isArray(body.documents)) {
+    updates.documents = sanitizeDocuments(body.documents);
+  }
+
+  for (const numField of ['monthlyRent', 'securityDeposit', 'totalBeds', 'availableBeds']) {
+    if (numField in body) {
+      const parsed = parseOptionalNumber(body[numField]);
+      if (Number.isNaN(parsed)) {
+        const err = new Error(`Invalid numeric value for ${numField}.`);
+        err.statusCode = 400;
+        throw err;
+      }
+      updates[numField] = parsed;
+    }
+  }
+
+  if (allowAdminFields) {
+    if (['verified', 'pending_review', 'rejected', 'osm_community'].includes(body.verificationStatus)) {
+      updates.verificationStatus = body.verificationStatus;
+    }
+    if (typeof body.rejectionReason === 'string') {
+      updates.rejectionReason = body.rejectionReason.trim();
+    }
+  }
+
+  return updates;
+}
+
+export async function deletePgCascade(pgId) {
+  await Promise.all([
+    Review.deleteMany({ pgId }),
+    SavedPlace.deleteMany({ pgId }),
+    VisitInquiry.deleteMany({ pgId }),
+    Booking.deleteMany({ pgId }),
+    Complaint.deleteMany({ pgId }),
+  ]);
 }
 
 export function buildRatingBreakdown(reviews = []) {

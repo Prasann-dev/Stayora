@@ -3,8 +3,12 @@ import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
 import { checkDbHealth, connectDB } from './config/db.js';
+import { ensureEnvAdminUser } from './controllers/authController.js';
 import adminRoutes from './routes/adminRoutes.js';
+import authRoutes from './routes/authRoutes.js';
+import ownerRoutes from './routes/ownerRoutes.js';
 import pgRoutes from './routes/pgRoutes.js';
+import studentRoutes from './routes/studentRoutes.js';
 import { UPLOADS_DIR } from './utils/pgHelpers.js';
 
 // Load backend/.env regardless of the working directory used to launch node
@@ -50,12 +54,16 @@ async function healthCheck(_req, res) {
 app.get('/health', healthCheck);
 app.get('/api/health', healthCheck);
 
+app.use('/api/auth', authRoutes);
+app.use('/api/student', studentRoutes);
+app.use('/api/owner', ownerRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api', pgRoutes);
 
 async function startServer() {
   try {
     const conn = await connectDB();
+    await ensureEnvAdminUser();
     console.log(
       `MongoDB connected: ${conn.connection.host}:${conn.connection.port}/${conn.connection.name}`
     );

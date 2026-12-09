@@ -1,8 +1,10 @@
+import { useAuth } from '../context/AuthContext.jsx';
 import { useStayora } from '../context/StayoraContext.jsx';
 import './MainLayout.css';
 
 export default function MainLayout({ children }) {
   const { route, navigate, savedIds } = useStayora();
+  const { user, logout } = useAuth();
 
   return (
     <div className="layout-shell">
@@ -14,19 +16,12 @@ export default function MainLayout({ children }) {
             onClick={() => navigate('/')}
             aria-label="Stayora home"
           >
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-            >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path
-                d="M4 10.5L12 4L20 10.5V20H14.5V14H9.5V20H4V10.5Z"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinejoin="round"
+                d="M3 10.5L12 3.5L21 10.5V20C21 20.55 20.55 21 20 21H14.5V14.5H9.5V21H4C3.45 21 3 20.55 3 20V10.5Z"
+                fill="currentColor"
               />
+              <rect x="10.2" y="8" width="3.6" height="3.2" rx="0.6" fill="#FFFFFF" />
             </svg>
             <span className="brand-wordmark">Stayora</span>
           </button>
@@ -39,32 +34,92 @@ export default function MainLayout({ children }) {
             >
               Browse PGs
             </button>
-            <button
-              type="button"
-              className={`nav-item ${route.view === 'saved' ? 'is-active' : ''}`}
-              onClick={() => navigate('/saved')}
-            >
-              Shortlist
-              {savedIds.length > 0 && (
-                <span className="nav-count" aria-label={`${savedIds.length} saved`}>
-                  {savedIds.length}
-                </span>
-              )}
-            </button>
-            <button
-              type="button"
-              className={`nav-item ${route.view === 'admin' ? 'is-active' : ''}`}
-              onClick={() => navigate('/admin')}
-            >
-              Admin
-            </button>
-            <button
-              type="button"
-              className={`nav-cta ${route.view === 'list' ? 'is-active' : ''}`}
-              onClick={() => navigate('/list')}
-            >
-              List your PG
-            </button>
+
+            {(!user || user.role === 'student') && (
+              <button
+                type="button"
+                className={`nav-item ${route.view === 'saved' ? 'is-active' : ''}`}
+                onClick={() => navigate('/saved')}
+              >
+                Shortlist
+                {savedIds.length > 0 && (
+                  <span className="nav-count" aria-label={`${savedIds.length} saved`}>
+                    {savedIds.length}
+                  </span>
+                )}
+              </button>
+            )}
+
+            {user?.role === 'student' && (
+              <button
+                type="button"
+                className={`nav-item ${route.view === 'student' ? 'is-active' : ''}`}
+                onClick={() => navigate('/student')}
+              >
+                Student Dashboard
+              </button>
+            )}
+
+            {user?.role === 'owner' && (
+              <button
+                type="button"
+                className={`nav-item ${route.view === 'owner' ? 'is-active' : ''}`}
+                onClick={() => navigate('/owner')}
+              >
+                Owner Dashboard
+              </button>
+            )}
+
+            {user?.role === 'admin' && (
+              <button
+                type="button"
+                className={`nav-item ${route.view === 'admin' ? 'is-active' : ''}`}
+                onClick={() => navigate('/admin')}
+              >
+                Admin Console
+              </button>
+            )}
+
+            {!user ? (
+              <>
+                <button
+                  type="button"
+                  className={`nav-item ${route.view === 'auth' ? 'is-active' : ''}`}
+                  onClick={() => navigate('/auth')}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  className={`nav-cta ${route.view === 'list' ? 'is-active' : ''}`}
+                  onClick={() => navigate('/list')}
+                >
+                  List your PG
+                </button>
+              </>
+            ) : (
+              <>
+                {user.role === 'owner' && (
+                  <button
+                    type="button"
+                    className={`nav-cta ${route.view === 'list' ? 'is-active' : ''}`}
+                    onClick={() => navigate('/list')}
+                  >
+                    List your PG
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="nav-item"
+                  onClick={() => {
+                    logout();
+                    navigate('/');
+                  }}
+                >
+                  Sign out ({user.name.split(' ')[0]})
+                </button>
+              </>
+            )}
           </nav>
         </div>
       </header>

@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import PgMap from '../components/PgMap.jsx';
+import RoleGuardNotice from '../components/RoleGuardNotice.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useStayora } from '../context/StayoraContext.jsx';
 import { submitOwnerPgListing } from '../services/pgService.js';
-import { BENGALURU_AREAS } from '../utils/bengaluruAreas.js';
+import { BENGALURU_AREAS, STAYORA_CITIES } from '../utils/bengaluruAreas.js';
 import './ListPgPage.css';
 
 const SHARING_OPTIONS = ['Single', 'Double', 'Triple'];
@@ -25,21 +27,27 @@ function readFileAsDataUrl(file) {
 }
 
 export default function ListPgPage() {
+  const { user, token, authLoading } = useAuth();
   const { navigate } = useStayora();
 
   const [name, setName] = useState('');
+  const [city, setCity] = useState('Bengaluru');
   const [locality, setLocality] = useState('Indiranagar');
   const [address, setAddress] = useState('');
   const [latInput, setLatInput] = useState('');
   const [lngInput, setLngInput] = useState('');
   const [monthlyRent, setMonthlyRent] = useState('');
   const [securityDeposit, setSecurityDeposit] = useState('');
+  const [totalBeds, setTotalBeds] = useState('');
+  const [availableBeds, setAvailableBeds] = useState('');
   const [sharingTypes, setSharingTypes] = useState([]);
   const [genderType, setGenderType] = useState('Co-living');
   const [amenities, setAmenities] = useState([]);
   const [ownerName, setOwnerName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [contactEmail, setContactEmail] = useState('');
+  const [docTitle, setDocTitle] = useState('');
+  const [docUrl, setDocUrl] = useState('');
   const [photos, setPhotos] = useState([]);
   const [photoUrlInput, setPhotoUrlInput] = useState('');
   const [photoLicense, setPhotoLicense] = useState('owner-granted');
@@ -49,6 +57,14 @@ export default function ListPgPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [createdPg, setCreatedPg] = useState(null);
+
+  useEffect(() => {
+    if (user?.role === 'owner') {
+      setOwnerName((prev) => prev || user.name || '');
+      setContactPhone((prev) => prev || user.phone || '');
+      setContactEmail((prev) => prev || user.email || '');
+    }
+  }, [user]);
 
   function toggleValue(list, setter, value) {
     setter(list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
@@ -132,32 +148,60 @@ export default function ListPgPage() {
 
     setSubmitting(true);
     try {
-      const created = await submitOwnerPgListing({
-        name: name.trim(),
-        locality: locality.trim(),
-        address: address.trim(),
-        location,
-        monthlyRent: monthlyRent ? Number(monthlyRent) : null,
-        securityDeposit: securityDeposit ? Number(securityDeposit) : null,
-        sharingTypes,
-        genderType,
-        amenities,
-        ownerName: ownerName.trim(),
-        contactPhone: contactPhone.trim(),
-        contactEmail: contactEmail.trim() || 'Not provided',
-        photos: photos.map((p) => ({
-          ...p,
-          attribution: p.attribution || ownerName.trim(),
-          permissionConfirmed: true,
-        })),
-        permissionGranted: true,
-      });
+      const created = await submitOwnerPgListing(
+        {
+          name: name.trim(),
+          city: city.trim() || 'Bengaluru',
+          locality: locality.trim(),
+          address: address.trim(),
+          location,
+          monthlyRent: monthlyRent ? Number(monthlyRent) : null,
+          securityDeposit: securityDeposit ? Number(securityDeposit) : null,
+          totalBeds: totalBeds ? Number(totalBeds) : 0,
+          availableBeds: availableBeds ? Number(availableBeds) : (totalBeds ? Number(totalBeds) : 0),
+          sharingTypes,
+          genderType,
+          amenities,
+          ownerName: ownerName.trim(),
+          contactPhone: contactPhone.trim(),
+          contactEmail: contactEmail.trim() || 'Not provided',
+          documents:
+            docTitle.trim() && docUrl.trim()
+              ? [{ title: docTitle.trim(), url: docUrl.trim(), verified: false }]
+              : [],
+          photos: photos.map((p) => ({
+            ...p,
+            attribution: p.attribution || ownerName.trim(),
+            permissionConfirmed: true,
+          })),
+          permissionGranted: true,
+        },
+        token
+      );
       setCreatedPg(created);
     } catch (err) {
       setError(err.message || 'Unable to submit listing.');
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (authLoading) {
+    return (
+      <div className="container list-pg-page">
+        <p>Checking owner credentials...</p>
+      </div>
+    );
+  }
+
+  if (!user || user.role !== 'owner') {
+    return (
+      <RoleGuardNotice
+        requiredRole="owner"
+        title="PG Owner account required"
+        description="Sign in or register as a PG Owner to submit new PG properties for Stayora admin verification."
+      />
+    );
   }
 
   if (createdPg) {
@@ -172,6 +216,13 @@ export default function ListPgPage() {
             <button
               type="button"
               className="primary-submit-btn"
+              onClick={() => navigate('/owner')}
+            >
+              Open Owner Dashboard
+            </button>
+            <button
+              type="button"
+              className="secondary-action-btn"
               onClick={() => navigate('/')}
             >
               Back to directory
@@ -198,16 +249,16 @@ export default function ListPgPage() {
   return (
     <div className="container list-pg-page">
       <header className="list-pg-header">
-        <h1>List your PG in Bengaluru</h1>
+        <h1>List your PG on Stayora</h1>
         <p>
-          Submit genuine property details and photographs directly to Stayora. Leave any optional detail blank if it is not applicable; we never fill in placeholder figures.
+          Submit genuine property details and photographs for any Indian city. Leave optional fields blank rather than guessing.
         </p>
       </header>
 
       <form className="list-pg-form" onSubmit={handleSubmit} noValidate>
         <section className="form-section">
           <h2>Property details</h2>
-          <div className="form-grid-two">
+          <div className="form-grid-three">
             <label className="field-group" htmlFor="pg-name">
               <span>PG / Residence name *</span>
               <input
@@ -220,8 +271,23 @@ export default function ListPgPage() {
               />
             </label>
 
+            <label className="field-group" htmlFor="pg-city">
+              <span>City *</span>
+              <select
+                id="pg-city"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+              >
+                {STAYORA_CITIES.map((c) => (
+                  <option key={c.name} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
             <label className="field-group" htmlFor="pg-locality">
-              <span>Bengaluru locality *</span>
+              <span>Neighborhood / locality *</span>
               <input
                 id="pg-locality"
                 type="text"
@@ -327,6 +393,54 @@ export default function ListPgPage() {
                 value={securityDeposit}
                 onChange={(e) => setSecurityDeposit(e.target.value)}
                 placeholder="Leave blank if variable"
+              />
+            </label>
+          </div>
+
+          <div className="form-grid-two">
+            <label className="field-group" htmlFor="pg-total-beds">
+              <span>Total beds</span>
+              <input
+                id="pg-total-beds"
+                type="number"
+                min="0"
+                value={totalBeds}
+                onChange={(e) => setTotalBeds(e.target.value)}
+                placeholder="e.g. 24"
+              />
+            </label>
+            <label className="field-group" htmlFor="pg-avail-beds">
+              <span>Available beds</span>
+              <input
+                id="pg-avail-beds"
+                type="number"
+                min="0"
+                value={availableBeds}
+                onChange={(e) => setAvailableBeds(e.target.value)}
+                placeholder="e.g. 6"
+              />
+            </label>
+          </div>
+
+          <div className="form-grid-two">
+            <label className="field-group" htmlFor="pg-doc-title">
+              <span>Verification document title (optional)</span>
+              <input
+                id="pg-doc-title"
+                type="text"
+                value={docTitle}
+                onChange={(e) => setDocTitle(e.target.value)}
+                placeholder="Trade license or BBMP receipt"
+              />
+            </label>
+            <label className="field-group" htmlFor="pg-doc-url">
+              <span>Verification document URL (optional)</span>
+              <input
+                id="pg-doc-url"
+                type="url"
+                value={docUrl}
+                onChange={(e) => setDocUrl(e.target.value)}
+                placeholder="https://example.com/document.pdf"
               />
             </label>
           </div>

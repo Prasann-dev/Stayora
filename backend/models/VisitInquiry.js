@@ -13,6 +13,18 @@ const visitInquirySchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    studentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
+    ownerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
     name: {
       type: String,
       required: true,
@@ -36,6 +48,11 @@ const visitInquirySchema = new mongoose.Schema(
       type: String,
       enum: ['pending', 'contacted', 'closed'],
       default: 'pending',
+    },
+    ownerReply: {
+      type: String,
+      default: '',
+      trim: true,
     },
   },
   { timestamps: { createdAt: true, updatedAt: false } }

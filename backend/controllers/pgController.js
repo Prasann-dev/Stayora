@@ -15,6 +15,24 @@ function escapeRegex(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+const SHARING_PARAM_MAP = {
+  single: 'Single',
+  double: 'Double',
+  two: 'Double',
+  triple: 'Triple',
+};
+
+export function haversineDistanceKm(lat1, lng1, lat2, lng2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const earthRadiusKm = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 function getReviewSort(sort = 'newest') {
   if (sort === 'highest') return { rating: -1, createdAt: -1 };
   if (sort === 'lowest') return { rating: 1, createdAt: -1 };
@@ -22,18 +40,44 @@ function getReviewSort(sort = 'newest') {
 }
 
 export async function listPgs(req, res) {
-  const { q = '', area = '', sourceType = '', genderType = '', maxRent = '', sort = 'recent' } = req.query;
+  const {
+    q = '',
+    city = '',
+    area = '',
+    sourceType = '',
+    genderType = '',
+    sharingType = '',
+    maxRent = '',
+    lat = '',
+    lng = '',
+    sort = 'recent',
+  } = req.query;
 
   const publishedFilter = { verificationStatus: { $in: PUBLIC_VERIFICATION_STATUSES } };
   const filter = { ...publishedFilter };
 
+  const cleanCity = city.trim();
+  let cityMatchFilter = null;
+  if (cleanCity && cleanCity.toLowerCase() !== 'all cities') {
+    const normalizedCityPattern =
+      /^bangalore$|^bengaluru$/i.test(cleanCity)
+        ? 'bengaluru|bangalore'
+        : escapeRegex(cleanCity);
+    const cityRegex = new RegExp(normalizedCityPattern, 'i');
+    cityMatchFilter = { $or: [{ city: cityRegex }, { address: cityRegex }] };
+    filter.$and = [...(filter.$and || []), cityMatchFilter];
+  }
+
   const search = q.trim();
   if (search) {
     const regex = new RegExp(escapeRegex(search), 'i');
-    filter.$or = [{ name: regex }, { locality: regex }, { address: regex }];
+    filter.$and = [
+      ...(filter.$and || []),
+      { $or: [{ name: regex }, { locality: regex }, { address: regex }, { city: regex }] },
+    ];
   }
 
-  if (area && area !== 'All Bengaluru') {
+  if (area && area !== 'All Bengaluru' && area !== 'All Areas') {
     const areaRegex = new RegExp(escapeRegex(area.trim()), 'i');
     filter.$and = [
       ...(filter.$and || []),
@@ -49,10 +93,25 @@ export async function listPgs(req, res) {
     filter.genderType = genderType;
   }
 
+  const normalizedSharing = SHARING_PARAM_MAP[sharingType.trim().toLowerCase()];
+  if (normalizedSharing) {
+    filter.sharingTypes = normalizedSharing;
+  }
+
   const maxRentNum = Number(maxRent);
   if (maxRent && Number.isFinite(maxRentNum) && maxRentNum > 0) {
     filter.monthlyRent = { $ne: null, $lte: maxRentNum };
   }
+
+  const userLat = lat !== '' ? Number(lat) : NaN;
+  const userLng = lng !== '' ? Number(lng) : NaN;
+  const hasLiveCoords =
+    Number.isFinite(userLat) &&
+    Number.isFinite(userLng) &&
+    userLat >= -90 &&
+    userLat <= 90 &&
+    userLng >= -180 &&
+    userLng <= 180;
 
   let sortSpec = { sourceType: -1, ratingAverage: -1, createdAt: -1 };
   if (sort === 'rent_asc') sortSpec = { monthlyRent: 1, createdAt: -1 };
@@ -60,13 +119,41 @@ export async function listPgs(req, res) {
   else if (sort === 'rating_desc') sortSpec = { ratingAverage: -1, reviewCount: -1, createdAt: -1 };
 
   try {
-    const [listings, countsAgg] = await Promise.all([
+    const categoryScopeFilter = cityMatchFilter
+      ? { ...publishedFilter, ...cityMatchFilter }
+      : publishedFilter;
+
+    const [rawListings, countsAgg, cityCountsAgg] = await Promise.all([
       PgListing.find(filter).sort(sortSpec).limit(150).lean(),
       PgListing.aggregate([
-        { $match: publishedFilter },
+        { $match: categoryScopeFilter },
         { $group: { _id: '$genderType', count: { $sum: 1 } } },
       ]),
+      PgListing.aggregate([
+        { $match: publishedFilter },
+        { $group: { _id: '$city', count: { $sum: 1 } } },
+      ]),
     ]);
+
+    let listings = rawListings;
+    if (hasLiveCoords) {
+      listings = rawListings
+        .map((pg) => {
+          const pgLat = pg.location?.lat;
+          const pgLng = pg.location?.lng;
+          const distanceKm =
+            typeof pgLat === 'number' && typeof pgLng === 'number'
+              ? Math.round(haversineDistanceKm(userLat, userLng, pgLat, pgLng) * 10) / 10
+              : null;
+          return { ...pg, distanceKm };
+        })
+        .sort((a, b) => {
+          if (a.distanceKm === null && b.distanceKm === null) return 0;
+          if (a.distanceKm === null) return 1;
+          if (b.distanceKm === null) return -1;
+          return a.distanceKm - b.distanceKm;
+        });
+    }
 
     const categoryCounts = { Boys: 0, Girls: 0, 'Co-living': 0 };
     for (const row of countsAgg) {
@@ -75,7 +162,14 @@ export async function listPgs(req, res) {
       }
     }
 
-    return res.json({ count: listings.length, categoryCounts, data: listings });
+    const cityCounts = {};
+    for (const row of cityCountsAgg) {
+      if (row._id) {
+        cityCounts[row._id] = row.count;
+      }
+    }
+
+    return res.json({ count: listings.length, categoryCounts, cityCounts, data: listings });
   } catch (err) {
     console.error('Failed to list PGs:', err);
     return res.status(500).json({ error: 'Unable to load PG listings from MongoDB.' });
@@ -110,6 +204,8 @@ export async function getPgById(req, res) {
 export async function createOwnerPg(req, res) {
   try {
     const listing = await createPgListingFromPayload(req.body, {
+      ownerId: req.user._id,
+      defaultOwnerName: req.user.name,
       sourceType: 'owner_submission',
       sourceName: 'Owner Submission',
       verificationStatus: 'pending_review',
@@ -148,7 +244,7 @@ export async function createPgReview(req, res) {
     return res.status(400).json({ error: 'Invalid PG listing ID.' });
   }
 
-  const reviewerName = req.body?.reviewerName?.trim();
+  const reviewerName = (req.body?.reviewerName || req.user?.name || '').trim();
   const comment = req.body?.comment?.trim();
   const rating = Number(req.body?.rating);
 
@@ -172,6 +268,7 @@ export async function createPgReview(req, res) {
 
     const review = await Review.create({
       pgId: id,
+      studentId: req.user?.role === 'student' ? req.user._id : null,
       reviewerName,
       rating,
       comment,
@@ -196,9 +293,10 @@ export async function createPgReview(req, res) {
   }
 }
 
-export async function listShortlist(_req, res) {
+export async function listShortlist(req, res) {
+  const studentId = req.user?.role === 'student' ? req.user._id : null;
   try {
-    const items = await SavedPlace.find({}, { pgId: 1, _id: 0 })
+    const items = await SavedPlace.find({ studentId }, { pgId: 1, _id: 0 })
       .sort({ createdAt: -1 })
       .lean();
     return res.json({ data: items.map((item) => String(item.pgId)) });
@@ -214,10 +312,11 @@ export async function addShortlist(req, res) {
     return res.status(400).json({ error: 'A valid PG listing ID is required.' });
   }
 
+  const studentId = req.user?.role === 'student' ? req.user._id : null;
   try {
     await SavedPlace.updateOne(
-      { pgId },
-      { $setOnInsert: { pgId } },
+      { studentId, pgId },
+      { $setOnInsert: { studentId, pgId } },
       { upsert: true }
     );
     return res.status(201).json({ data: { pgId } });
@@ -233,8 +332,9 @@ export async function removeShortlist(req, res) {
     return res.status(400).json({ error: 'A valid PG listing ID is required.' });
   }
 
+  const studentId = req.user?.role === 'student' ? req.user._id : null;
   try {
-    await SavedPlace.deleteOne({ pgId });
+    await SavedPlace.deleteOne({ studentId, pgId });
     return res.json({ removed: true, pgId });
   } catch (err) {
     console.error('Failed to remove saved listing:', err);
@@ -245,18 +345,25 @@ export async function removeShortlist(req, res) {
 export async function createVisitInquiry(req, res) {
   const { pgId, name, phone, preferredDate, notes = '' } = req.body || {};
   const resolvedPgId = (pgId || '').trim();
+  const resolvedName = (name || req.user?.name || '').trim();
+  const resolvedPhone = (phone || req.user?.phone || '').trim();
 
   if (!resolvedPgId || !mongoose.Types.ObjectId.isValid(resolvedPgId)) {
     return res.status(400).json({ error: 'A valid PG listing ID is required.' });
   }
-  if (!name?.trim() || !phone?.trim() || phone.trim().length < 8 || !preferredDate) {
+  if (!resolvedName || resolvedPhone.length < 8 || !preferredDate) {
     return res.status(400).json({
       error: 'Please provide your full name, a valid phone number, and a preferred visit date.',
     });
   }
 
   try {
-    const pg = await PgListing.findById(resolvedPgId).select('name').lean();
+    const pg = await PgListing.findOne({
+      _id: resolvedPgId,
+      verificationStatus: { $in: PUBLIC_VERIFICATION_STATUSES },
+    })
+      .select('name ownerId')
+      .lean();
     if (!pg) {
       return res.status(404).json({ error: 'PG listing not found.' });
     }
@@ -264,8 +371,10 @@ export async function createVisitInquiry(req, res) {
     const inquiry = await VisitInquiry.create({
       referenceId: `STY-${crypto.randomInt(100000, 999999)}`,
       pgId: resolvedPgId,
-      name: name.trim(),
-      phone: phone.trim(),
+      studentId: req.user?.role === 'student' ? req.user._id : null,
+      ownerId: pg.ownerId || null,
+      name: resolvedName,
+      phone: resolvedPhone,
       preferredDate,
       notes: notes.trim(),
     });

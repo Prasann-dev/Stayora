@@ -1,14 +1,43 @@
-import { BENGALURU_AREAS } from '../utils/bengaluruAreas.js';
+import { STAYORA_CITIES } from '../utils/bengaluruAreas.js';
 import './SearchBar.css';
 
-export default function SearchBar({ filters, loading, onChange }) {
+export default function SearchBar({ filters, loading, onChange, onBatchChange }) {
+  function handleCityInputChange(e) {
+    const raw = e.target.value;
+    const nextCity = raw.trim() ? raw : 'All Cities';
+    if (onBatchChange) {
+      onBatchChange({ city: nextCity, area: 'All Areas' });
+    } else {
+      onChange('city', nextCity);
+    }
+  }
+
   return (
     <form
       className="search-bar"
       onSubmit={(e) => e.preventDefault()}
       role="search"
-      aria-label="Search PG residences in Bengaluru"
+      aria-label="Search PG residences across cities"
     >
+      <label className="search-field" htmlFor="pg-city-input">
+        <span className="field-label">Search city</span>
+        <input
+          id="pg-city-input"
+          type="search"
+          list="stayora-city-options"
+          value={filters.city === 'All Cities' ? '' : filters.city}
+          onChange={handleCityInputChange}
+          placeholder="Search city (Bengaluru, Delhi, Mumbai…)"
+          className="field-input"
+        />
+        <datalist id="stayora-city-options">
+          <option value="All Cities" />
+          {STAYORA_CITIES.map((city) => (
+            <option key={city.name} value={city.name} />
+          ))}
+        </datalist>
+      </label>
+
       <label className="search-field search-field-wide" htmlFor="pg-search-input">
         <span className="field-label">Neighborhood or PG name</span>
         <input
@@ -16,25 +45,9 @@ export default function SearchBar({ filters, loading, onChange }) {
           type="search"
           value={filters.q}
           onChange={(e) => onChange('q', e.target.value)}
-          placeholder="Indiranagar, Koramangala, or hostel name"
+          placeholder="Indiranagar, Koramangala, Whitefield, or PG name"
           className="field-input"
         />
-      </label>
-
-      <label className="search-field" htmlFor="pg-area-select">
-        <span className="field-label">Bengaluru area</span>
-        <select
-          id="pg-area-select"
-          value={filters.area}
-          onChange={(e) => onChange('area', e.target.value)}
-          className="field-select"
-        >
-          {BENGALURU_AREAS.map((area) => (
-            <option key={area} value={area}>
-              {area}
-            </option>
-          ))}
-        </select>
       </label>
 
       <label className="search-field" htmlFor="pg-source-select">

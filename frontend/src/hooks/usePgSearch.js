@@ -3,29 +3,40 @@ import { fetchPgListings } from '../services/pgService.js';
 
 const DEFAULT_FILTERS = {
   q: '',
-  area: 'All Bengaluru',
+  city: 'All Cities',
+  area: 'All Areas',
   sourceType: 'all',
   genderType: 'all',
+  sharingType: '',
+  nearLat: null,
+  nearLng: null,
   sort: 'recent',
 };
 
-export function usePgSearch() {
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+export function usePgSearch(initialOverrides = {}) {
+  const [filters, setFilters] = useState(() => ({
+    ...DEFAULT_FILTERS,
+    ...initialOverrides,
+  }));
   const [listings, setListings] = useState([]);
   const [categoryCounts, setCategoryCounts] = useState({
     Boys: 0,
     Girls: 0,
     'Co-living': 0,
   });
+  const [cityCounts, setCityCounts] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const abortRef = useRef(null);
 
   const hasActiveFilter = Boolean(
     filters.q.trim() ||
-      filters.area !== 'All Bengaluru' ||
+      filters.city !== 'All Cities' ||
+      (filters.area !== 'All Areas' && filters.area !== 'All Bengaluru') ||
       filters.sourceType !== 'all' ||
-      filters.genderType !== 'all'
+      filters.genderType !== 'all' ||
+      filters.sharingType ||
+      (typeof filters.nearLat === 'number' && typeof filters.nearLng === 'number')
   );
 
   const loadListings = useCallback(async (activeFilters) => {
@@ -40,10 +51,11 @@ export function usePgSearch() {
       const result = await fetchPgListings(activeFilters, controller.signal);
       setListings(result.items);
       setCategoryCounts(result.categoryCounts);
+      setCityCounts(result.cityCounts || {});
     } catch (err) {
       if (err.name === 'AbortError') return;
       setListings([]);
-      setError(err.message || 'Unable to load Bengaluru PG listings.');
+      setError(err.message || 'Unable to load PG listings.');
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
@@ -62,20 +74,26 @@ export function usePgSearch() {
     };
   }, [filters, loadListings]);
 
-  const updateFilter = (key, value) => {
+  const updateFilter = useCallback((key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
-  };
+  }, []);
 
-  const resetFilters = () => setFilters(DEFAULT_FILTERS);
+  const updateFilters = useCallback((patch) => {
+    setFilters((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const resetFilters = useCallback(() => setFilters(DEFAULT_FILTERS), []);
 
   return {
     filters,
     listings,
     categoryCounts,
+    cityCounts,
     hasActiveFilter,
     loading,
     error,
     updateFilter,
+    updateFilters,
     resetFilters,
     reload: () => loadListings(filters),
   };
