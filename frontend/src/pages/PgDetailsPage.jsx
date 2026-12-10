@@ -6,6 +6,7 @@ import {
   createStudentBooking,
   fetchPgById,
   fetchPgReviews,
+  resolveImageUrl,
   submitPgReview,
   submitVisitInquiry,
 } from '../services/pgService.js';
@@ -182,6 +183,7 @@ export default function PgDetailsPage({ pgId }) {
 
   const photos = pg.photos || [];
   const currentPhoto = photos[activeImage];
+  const currentPhotoUrl = resolveImageUrl(currentPhoto?.url);
   const currentPhotoFailed = Boolean(failedPhotos[activeImage]);
   const saved = isSaved(pg._id);
   const hasCoords =
@@ -306,9 +308,9 @@ export default function PgDetailsPage({ pgId }) {
 
       <div className="detail-gallery">
         <div className="gallery-main">
-          {currentPhoto && !currentPhotoFailed ? (
+          {currentPhotoUrl && !currentPhotoFailed ? (
             <img
-              src={currentPhoto.url}
+              src={currentPhotoUrl}
               alt={`${pg.name} photo ${activeImage + 1}`}
               onError={() =>
                 setFailedPhotos((prev) => ({ ...prev, [activeImage]: true }))
@@ -331,7 +333,7 @@ export default function PgDetailsPage({ pgId }) {
                 onClick={() => setActiveImage(idx)}
                 aria-label={`View photo ${idx + 1}`}
               >
-                <img src={photo.url} alt="" loading="lazy" />
+                <img src={resolveImageUrl(photo.url)} alt="" loading="lazy" />
               </button>
             ))}
           </div>

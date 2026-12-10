@@ -4,6 +4,17 @@ export function resolveApiBase(rawUrl = import.meta.env?.VITE_API_URL) {
   return cleaned.endsWith('/api') ? cleaned : `${cleaned}/api`;
 }
 
+export function resolveImageUrl(url, rawApiUrl = import.meta.env?.VITE_API_URL) {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed.startsWith('/uploads/')) return trimmed;
+  const backendOrigin = (rawApiUrl || '')
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/api$/, '');
+  return backendOrigin ? `${backendOrigin}${trimmed}` : trimmed;
+}
+
 const API_BASE = resolveApiBase();
 
 async function parseApiJson(res) {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useStayora } from '../context/StayoraContext.jsx';
+import { resolveImageUrl } from '../services/pgService.js';
 import './PgCard.css';
 
 const VERIFICATION_LABELS = {
@@ -17,7 +18,8 @@ export default function PgCard({ pg, isFocused = false, onFocusMap = null }) {
   const saved = isSaved(pgId);
   const photos = pg.photos || [];
   const activePhoto = photos[photoIndex];
-  const showPhoto = Boolean(activePhoto?.url) && !failedUrls[activePhoto.url];
+  const photoUrl = resolveImageUrl(activePhoto?.url);
+  const showPhoto = Boolean(photoUrl) && !failedUrls[photoUrl];
 
   const verificationLabel =
     VERIFICATION_LABELS[pg.verificationStatus] || 'Pending Review';
@@ -45,11 +47,11 @@ export default function PgCard({ pg, isFocused = false, onFocusMap = null }) {
       <div className="pg-card-media">
         {showPhoto ? (
           <img
-            src={activePhoto.url}
+            src={photoUrl}
             alt={`${pg.name} in ${pg.locality || 'Bengaluru'}`}
             loading="lazy"
             onError={() =>
-              setFailedUrls((prev) => ({ ...prev, [activePhoto.url]: true }))
+              setFailedUrls((prev) => ({ ...prev, [photoUrl]: true }))
             }
           />
         ) : (
