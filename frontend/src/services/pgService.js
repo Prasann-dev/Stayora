@@ -1,4 +1,10 @@
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
+export function resolveApiBase(rawUrl = import.meta.env?.VITE_API_URL) {
+  const cleaned = (rawUrl || '').trim().replace(/\/+$/, '');
+  if (!cleaned) return '/api';
+  return cleaned.endsWith('/api') ? cleaned : `${cleaned}/api`;
+}
+
+const API_BASE = resolveApiBase();
 
 async function parseApiJson(res) {
   const json = await res.json().catch(() => ({}));
