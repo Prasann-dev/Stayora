@@ -36,4 +36,6 @@ const reviewSchema = new mongoose.Schema(
   { timestamps: { createdAt: true, updatedAt: false } }
 );
 
+reviewSchema.index({ pgId: 1, createdAt: -1 });
+
 export const Review = mongoose.model('Review', reviewSchema);

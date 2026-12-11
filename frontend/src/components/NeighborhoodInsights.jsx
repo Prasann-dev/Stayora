@@ -26,9 +26,13 @@ export default function NeighborhoodInsights({ pgId, pgName, hasCoords, location
   const [selectedPoiId, setSelectedPoiId] = useState(null);
 
   const abortRef = useRef(null);
+  const loadingRef = useRef(false);
+  const insightsRef = useRef(insights);
+  insightsRef.current = insights;
 
   useEffect(() => {
     abortRef.current?.abort();
+    loadingRef.current = false;
     setExpanded(false);
     setInsights(pgId ? getCachedPgNeighborhood(pgId) : null);
     setLoading(false);
@@ -43,7 +47,7 @@ export default function NeighborhoodInsights({ pgId, pgName, hasCoords, location
 
   const handleLoadInsights = useCallback(
     async ({ forceRefresh = false } = {}) => {
-      if (!pgId || !hasCoords || loading) return;
+      if (!pgId || !hasCoords || loadingRef.current) return;
 
       setExpanded(true);
 
@@ -60,6 +64,7 @@ export default function NeighborhoodInsights({ pgId, pgName, hasCoords, location
       const controller = new AbortController();
       abortRef.current = controller;
 
+      loadingRef.current = true;
       setLoading(true);
       setLoadFailed(false);
 
@@ -68,7 +73,7 @@ export default function NeighborhoodInsights({ pgId, pgName, hasCoords, location
         if (controller.signal.aborted) return;
 
         if (!data || data.status === 'temporarily_unavailable') {
-          setLoadFailed((prev) => !insights || insights.totalCount === 0 || prev);
+          setLoadFailed(!insightsRef.current || insightsRef.current.totalCount === 0);
         } else {
           setInsights(data);
           setLoadFailed(false);
@@ -79,11 +84,12 @@ export default function NeighborhoodInsights({ pgId, pgName, hasCoords, location
         setLoadFailed(true);
       } finally {
         if (!controller.signal.aborted) {
+          loadingRef.current = false;
           setLoading(false);
         }
       }
     },
-    [pgId, hasCoords, loading, token, insights]
+    [pgId, hasCoords, token]
   );
 
   const categories = insights?.categories || {};

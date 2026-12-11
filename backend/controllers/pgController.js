@@ -42,6 +42,8 @@ export async function listPgs(req, res) {
     lat = '',
     lng = '',
     sort = 'recent',
+    summary = '',
+    includeCounts = '',
   } = req.query;
 
   const publishedFilter = { verificationStatus: { $in: PUBLIC_VERIFICATION_STATUSES } };
@@ -110,6 +112,8 @@ export async function listPgs(req, res) {
   else if (sort === 'rating_desc') sortSpec = { ratingAverage: -1, reviewCount: -1, createdAt: -1 };
 
   try {
+    const countsOnly = summary === 'counts';
+    const needAreaCounts = countsOnly || includeCounts === '1';
     const categoryScopeFilter = cityMatchFilter
       ? { ...publishedFilter, ...cityMatchFilter }
       : publishedFilter;
@@ -118,20 +122,28 @@ export async function listPgs(req, res) {
       $or: [{ city: /^bengaluru$/i }, { city: /^bangalore$/i }],
     };
 
-    const [rawListings, countsAgg, cityCountsAgg, areaCountsAgg] = await Promise.all([
-      PgListing.find(filter).sort(sortSpec).limit(150).lean(),
-      PgListing.aggregate([
-        { $match: categoryScopeFilter },
-        { $group: { _id: '$genderType', count: { $sum: 1 } } },
-      ]),
-      PgListing.aggregate([
-        { $match: publishedFilter },
-        { $group: { _id: '$city', count: { $sum: 1 } } },
-      ]),
-      PgListing.aggregate([
-        { $match: areaScopeFilter },
-        { $group: { _id: '$locality', count: { $sum: 1 } } },
-      ]),
+    const [rawListings, countsAgg, areaCountsAgg] = await Promise.all([
+      countsOnly
+        ? Promise.resolve([])
+        : PgListing.find(filter)
+            .select(
+              'name locality address city location monthlyRent securityDeposit sharingTypes genderType amenities contactPhone ownerName photos sourceType sourceName verificationStatus ratingAverage reviewCount createdAt'
+            )
+            .sort(sortSpec)
+            .limit(150)
+            .lean(),
+      countsOnly || includeCounts === '1'
+        ? PgListing.aggregate([
+            { $match: categoryScopeFilter },
+            { $group: { _id: '$genderType', count: { $sum: 1 } } },
+          ])
+        : Promise.resolve([]),
+      needAreaCounts
+        ? PgListing.aggregate([
+            { $match: areaScopeFilter },
+            { $group: { _id: '$locality', count: { $sum: 1 } } },
+          ])
+        : Promise.resolve([]),
     ]);
 
     let listings = rawListings;
@@ -161,13 +173,6 @@ export async function listPgs(req, res) {
       }
     }
 
-    const cityCounts = {};
-    for (const row of cityCountsAgg) {
-      if (row._id) {
-        cityCounts[row._id] = row.count;
-      }
-    }
-
     const areaCounts = {};
     for (const row of areaCountsAgg) {
       if (row._id) {
@@ -175,7 +180,11 @@ export async function listPgs(req, res) {
       }
     }
 
-    return res.json({ count: listings.length, categoryCounts, cityCounts, areaCounts, data: listings });
+    if (countsOnly) {
+      res.set('Cache-Control', 'public, max-age=60');
+    }
+
+    return res.json({ count: listings.length, categoryCounts, areaCounts, data: listings });
   } catch (err) {
     console.error('Failed to list PGs:', err);
     return res.status(500).json({ error: 'Unable to load PG listings from MongoDB.' });
@@ -194,13 +203,15 @@ export async function getPgById(req, res) {
         ? { _id: id }
         : { _id: id, verificationStatus: { $in: PUBLIC_VERIFICATION_STATUSES } };
 
-    const pg = await PgListing.findOne(filter).lean();
+    const [pg, reviews] = await Promise.all([
+      PgListing.findOne(filter).lean(),
+      Review.find({ pgId: id }).sort({ createdAt: -1 }).lean(),
+    ]);
 
     if (!pg) {
       return res.status(404).json({ error: 'PG listing not found or pending admin approval.' });
     }
 
-    const reviews = await Review.find({ pgId: id }).sort({ createdAt: -1 }).lean();
     const ratingBreakdown = buildRatingBreakdown(reviews);
     return res.json({ data: { ...pg, reviews, ratingBreakdown } });
   } catch (err) {
@@ -248,6 +259,9 @@ export async function getPgNeighborhood(req, res) {
 
     const forceRefresh = req.query.refresh === '1';
     const insights = await fetchNeighborhoodInsights(lat, lng, { forceRefresh });
+    if (!forceRefresh && insights.totalCount > 0 && insights.status !== 'temporarily_unavailable') {
+      res.set('Cache-Control', 'public, max-age=300');
+    }
     return res.json({
       data: {
         available: true,

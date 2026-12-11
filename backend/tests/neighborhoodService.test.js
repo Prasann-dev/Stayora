@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildNeighborhoodOverpassQuery,
+  buildPayloadFromCacheEntry,
   classifyOsmPoi,
+  getNeighborhoodCellKey,
   mapPhotonFeatureToPoi,
   summarizeNeighborhoodElements,
 } from '../services/neighborhoodService.js';
@@ -89,4 +91,19 @@ test('mapPhotonFeatureToPoi normalizes Photon GeoJSON features and rejects inval
   assert.equal(poi.lat, 12.9293);
   assert.equal(poi.lng, 77.6202);
   assert.match(poi.address, /Koramangala/);
+});
+
+test('getNeighborhoodCellKey and buildPayloadFromCacheEntry recompute exact distances from shared rawPois', () => {
+  assert.equal(getNeighborhoodCellKey(12.9716, 77.5946), getNeighborhoodCellKey(12.974, 77.596));
+  const entry = {
+    payload: { status: 'complete', totalCount: 1 },
+    rawPois: [
+      { id: 'n:1', category: 'bus_stops', name: 'Hebbal Flyover Stop', lat: 13.036, lng: 77.597, subType: 'bus_stop', address: 'Hebbal' },
+      { id: 'n:2', category: 'metro_stations', name: 'Nagawara Metro', lat: 13.044, lng: 77.62, subType: 'subway', address: 'ORR' },
+    ],
+  };
+  const rebuilt = buildPayloadFromCacheEntry(entry, 13.0358, 77.597);
+  assert.equal(rebuilt.cached, true);
+  assert.equal(rebuilt.totalCount, 2);
+  assert.ok(rebuilt.categories.bus_stops[0].distanceMeters < 100);
 });

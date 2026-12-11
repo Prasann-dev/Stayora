@@ -109,9 +109,10 @@ export default function NeighborhoodMap({
 
   useEffect(() => {
     const map = mapRef.current;
+    const group = layerGroupRef.current;
     if (!map || !selectedPoiId) return;
     const marker = markerMapRef.current.get(selectedPoiId);
-    if (!marker) return;
+    if (!marker || (group && !group.hasLayer(marker))) return;
 
     const latLng = marker.getLatLng();
     map.setView(latLng, Math.max(map.getZoom(), 15), { animate: true });
@@ -119,7 +120,9 @@ export default function NeighborhoodMap({
     marker.setStyle({ radius: 10, weight: 3 });
 
     return () => {
-      marker.setStyle({ radius: 7, weight: 2 });
+      if (layerGroupRef.current?.hasLayer(marker)) {
+        marker.setStyle({ radius: 7, weight: 2 });
+      }
     };
   }, [selectedPoiId]);
 

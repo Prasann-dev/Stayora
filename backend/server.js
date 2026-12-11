@@ -4,11 +4,13 @@ import express from 'express';
 import cors from 'cors';
 import { checkDbHealth, connectDB } from './config/db.js';
 import { ensureEnvAdminUser } from './controllers/authController.js';
+import { PgListing } from './models/PgListing.js';
 import adminRoutes from './routes/adminRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import pgRoutes from './routes/pgRoutes.js';
 import studentRoutes from './routes/studentRoutes.js';
-import { UPLOADS_DIR } from './utils/pgHelpers.js';
+import { warmNeighborhoodCells } from './services/neighborhoodService.js';
+import { PUBLIC_VERIFICATION_STATUSES, UPLOADS_DIR } from './utils/pgHelpers.js';
 
 // Load backend/.env regardless of the working directory used to launch node
 dotenv.config({ path: new URL('./.env', import.meta.url) });
@@ -17,13 +19,13 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const allowedOrigin = process.env.CLIENT_ORIGIN
   ? process.env.CLIENT_ORIGIN.split(',').map((origin) => origin.trim())
-  : 'http://localhost:5173';
+  : ['http://localhost:5173', 'http://127.0.0.1:5173'];
 
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 app.use(cors({ origin: allowedOrigin, credentials: true }));
 app.use(express.json({ limit: '12mb' }));
-app.use('/uploads', express.static(UPLOADS_DIR));
+app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '7d', etag: true }));
 
 async function healthCheck(_req, res) {
   try {
@@ -68,6 +70,17 @@ async function startServer() {
 
     app.listen(PORT, () => {
       console.log(`Server listening on port ${PORT}`);
+      setTimeout(() => {
+        PgListing.find({
+          verificationStatus: { $in: PUBLIC_VERIFICATION_STATUSES },
+          'location.lat': { $type: 'number' },
+          'location.lng': { $type: 'number' },
+        })
+          .select('location')
+          .lean()
+          .then((docs) => warmNeighborhoodCells(docs.map((d) => d.location)))
+          .catch(() => {});
+      }, 1500);
     });
   } catch (err) {
     console.error('Failed to start backend server:', err.message);

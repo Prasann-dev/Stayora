@@ -325,6 +325,14 @@ export default function ListPgPage() {
       setError('Latitude and longitude must be valid numbers.');
       return;
     }
+    if ((latNum !== null) !== (lngNum !== null)) {
+      setError('Provide both latitude and longitude, or leave both blank.');
+      return;
+    }
+    if (latNum !== null && (latNum < 6 || latNum > 38 || lngNum < 68 || lngNum > 98)) {
+      setError('Coordinates must fall within India.');
+      return;
+    }
 
     setSubmitting(true);
     try {

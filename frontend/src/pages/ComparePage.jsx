@@ -12,7 +12,7 @@ import './ComparePage.css';
 const BENGALURU_CENTRE = { lat: 12.9756, lng: 77.6066 };
 
 export default function ComparePage() {
-  const { compareIds, removeCompare, clearCompare, navigate } = useStayora();
+  const { compareIds, removeCompare, clearCompare, pruneCompareIds, navigate } = useStayora();
   const [pgs, setPgs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -38,15 +38,23 @@ export default function ComparePage() {
         if (controller.signal.aborted) return;
 
         const loaded = [];
+        const missingIds = [];
         let firstError = '';
-        for (const res of results) {
+        results.forEach((res, idx) => {
           if (res.status === 'fulfilled' && res.value) {
             loaded.push(res.value);
-          } else if (res.status === 'rejected' && !firstError) {
-            firstError = res.reason?.message || 'Unable to load PG comparison data.';
+          } else if (res.status === 'rejected') {
+            if (res.reason?.status === 404 || res.reason?.status === 400) {
+              missingIds.push(compareIds[idx]);
+            } else if (!firstError) {
+              firstError = res.reason?.message || 'Unable to load PG comparison data.';
+            }
           }
-        }
+        });
 
+        if (missingIds.length > 0) {
+          pruneCompareIds(missingIds);
+        }
         setPgs(loaded);
         if (loaded.length === 0 && firstError) {
           setError(firstError);

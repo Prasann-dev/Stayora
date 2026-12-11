@@ -1,18 +1,28 @@
+import { lazy, Suspense } from 'react';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { StayoraProvider, useStayora } from './context/StayoraContext.jsx';
 import MainLayout from './layouts/MainLayout.jsx';
-import AdminPage from './pages/AdminPage.jsx';
-import AuthPage from './pages/AuthPage.jsx';
-import CalculatorPage from './pages/CalculatorPage.jsx';
-import CityListingsPage from './pages/CityListingsPage.jsx';
-import ComparePage from './pages/ComparePage.jsx';
 import HomePage from './pages/HomePage.jsx';
-import InfoPage from './pages/InfoPage.jsx';
-import ListPgPage from './pages/ListPgPage.jsx';
-import MatchPage from './pages/MatchPage.jsx';
-import PgDetailsPage from './pages/PgDetailsPage.jsx';
-import SavedPage from './pages/SavedPage.jsx';
-import StudentDashboardPage from './pages/StudentDashboardPage.jsx';
+
+const AdminPage = lazy(() => import('./pages/AdminPage.jsx'));
+const AuthPage = lazy(() => import('./pages/AuthPage.jsx'));
+const CalculatorPage = lazy(() => import('./pages/CalculatorPage.jsx'));
+const CityListingsPage = lazy(() => import('./pages/CityListingsPage.jsx'));
+const ComparePage = lazy(() => import('./pages/ComparePage.jsx'));
+const InfoPage = lazy(() => import('./pages/InfoPage.jsx'));
+const ListPgPage = lazy(() => import('./pages/ListPgPage.jsx'));
+const MatchPage = lazy(() => import('./pages/MatchPage.jsx'));
+const PgDetailsPage = lazy(() => import('./pages/PgDetailsPage.jsx'));
+const SavedPage = lazy(() => import('./pages/SavedPage.jsx'));
+const StudentDashboardPage = lazy(() => import('./pages/StudentDashboardPage.jsx'));
+
+function PageFallback() {
+  return (
+    <div className="container" style={{ paddingBlock: '3rem', textAlign: 'center', color: 'var(--color-ink-secondary)' }}>
+      Loading page…
+    </div>
+  );
+}
 
 function StayoraRouter() {
   const { route } = useStayora();
@@ -64,7 +74,9 @@ export default function App() {
     <AuthProvider>
       <StayoraProvider>
         <MainLayout>
-          <StayoraRouter />
+          <Suspense fallback={<PageFallback />}>
+            <StayoraRouter />
+          </Suspense>
         </MainLayout>
       </StayoraProvider>
     </AuthProvider>

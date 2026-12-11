@@ -51,6 +51,7 @@ export default function PgCard({ pg, isFocused = false, onFocusMap = null }) {
             src={photoUrl}
             alt={`${pg.name} in ${pg.locality || 'Bengaluru'}`}
             loading="lazy"
+            decoding="async"
             onError={() =>
               setFailedUrls((prev) => ({ ...prev, [photoUrl]: true }))
             }

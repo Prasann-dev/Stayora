@@ -78,7 +78,7 @@ function parseCurrentRoute() {
 }
 
 export function StayoraProvider({ children }) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const [route, setRoute] = useState(parseCurrentRoute);
   const [savedIds, setSavedIds] = useState(() => readLocalIds(STORAGE_KEY));
   const [compareIds, setCompareIds] = useState(() =>
@@ -97,6 +97,7 @@ export function StayoraProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    if (user && user.role !== 'student') return undefined;
     const controller = new AbortController();
     fetchShortlist(token, controller.signal)
       .then((serverIds) => {
@@ -112,7 +113,7 @@ export function StayoraProvider({ children }) {
         // Keep local shortlist when backend is offline
       });
     return () => controller.abort();
-  }, [token]);
+  }, [token, user]);
 
   useEffect(() => {
     try {
@@ -192,6 +193,18 @@ export function StayoraProvider({ children }) {
 
   const isCompared = (pgId) => compareIds.includes(pgId);
 
+  const pruneSavedIds = (deadIds = []) => {
+    if (!deadIds.length) return;
+    const deadSet = new Set(deadIds);
+    setSavedIds((prev) => prev.filter((id) => !deadSet.has(id)));
+  };
+
+  const pruneCompareIds = (deadIds = []) => {
+    if (!deadIds.length) return;
+    const deadSet = new Set(deadIds);
+    setCompareIds((prev) => prev.filter((id) => !deadSet.has(id)));
+  };
+
   return (
     <StayoraContext.Provider
       value={{
@@ -200,11 +213,13 @@ export function StayoraProvider({ children }) {
         savedIds,
         toggleSave,
         isSaved,
+        pruneSavedIds,
         compareIds,
         compareNotice,
         toggleCompare,
         removeCompare,
         clearCompare,
+        pruneCompareIds,
         isCompared,
       }}
     >

@@ -18,13 +18,54 @@ export function resolveImageUrl(url, rawApiUrl = import.meta.env?.VITE_API_URL) 
 const API_BASE = resolveApiBase();
 const neighborhoodCache = new Map();
 const inFlightNeighborhoodRequests = new Map();
+const SESSION_CACHE_PREFIX = 'stayora_neighborhood_v2_';
+
+function readSessionNeighborhood(pgId) {
+  try {
+    if (typeof sessionStorage === 'undefined') return null;
+    const raw = sessionStorage.getItem(`${SESSION_CACHE_PREFIX}${pgId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.totalCount > 0) return parsed;
+  } catch {
+    // Ignore storage access errors in tests or restricted contexts
+  }
+  return null;
+}
+
+function writeSessionNeighborhood(pgId, data) {
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    sessionStorage.setItem(`${SESSION_CACHE_PREFIX}${pgId}`, JSON.stringify(data));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 export function getCachedPgNeighborhood(pgId) {
-  return pgId ? neighborhoodCache.get(pgId) || null : null;
+  if (!pgId) return null;
+  if (neighborhoodCache.has(pgId)) return neighborhoodCache.get(pgId);
+  const stored = readSessionNeighborhood(pgId);
+  if (stored) {
+    neighborhoodCache.set(pgId, stored);
+    return stored;
+  }
+  return null;
 }
 
 export function clearPgNeighborhoodCache() {
   neighborhoodCache.clear();
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    for (let i = sessionStorage.length - 1; i >= 0; i -= 1) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith(SESSION_CACHE_PREFIX)) {
+        sessionStorage.removeItem(k);
+      }
+    }
+  } catch {
+    // Ignore storage access errors
+  }
 }
 
 async function parseApiJson(res) {
@@ -88,6 +129,8 @@ export async function fetchPgListings(filters = {}, signal) {
     params.set('lng', String(filters.nearLng));
   }
   if (filters.sort) params.set('sort', filters.sort);
+  if (filters.summary) params.set('summary', filters.summary);
+  if (filters.includeCounts) params.set('includeCounts', '1');
 
   const res = await fetch(`${API_BASE}/pgs?${params.toString()}`, { signal });
   const json = await parseApiJson(res);
@@ -124,8 +167,9 @@ export async function fetchPgNeighborhood(
 ) {
   if (!pgId) return null;
 
-  if (!forceRefresh && neighborhoodCache.has(pgId)) {
-    return neighborhoodCache.get(pgId);
+  if (!forceRefresh) {
+    const cached = getCachedPgNeighborhood(pgId);
+    if (cached) return cached;
   }
 
   if (!forceRefresh && inFlightNeighborhoodRequests.has(pgId)) {
@@ -142,6 +186,7 @@ export async function fetchPgNeighborhood(
       const data = json.data;
       if (data && data.status !== 'temporarily_unavailable' && data.totalCount > 0) {
         neighborhoodCache.set(pgId, data);
+        writeSessionNeighborhood(pgId, data);
       }
       return data;
     })

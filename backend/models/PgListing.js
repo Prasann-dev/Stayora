@@ -111,5 +111,7 @@ const pgListingSchema = new mongoose.Schema(
 );
 
 pgListingSchema.index({ name: 'text', locality: 'text', address: 'text' });
+pgListingSchema.index({ verificationStatus: 1, city: 1, locality: 1 });
+pgListingSchema.index({ verificationStatus: 1, sourceType: -1, ratingAverage: -1, createdAt: -1 });
 
 export const PgListing = mongoose.model('PgListing', pgListingSchema);

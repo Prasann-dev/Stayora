@@ -5,7 +5,7 @@ import { fetchPgById } from '../services/pgService.js';
 import './SavedPage.css';
 
 export default function SavedPage() {
-  const { savedIds, navigate } = useStayora();
+  const { savedIds, navigate, pruneSavedIds } = useStayora();
   const [savedPgs, setSavedPgs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -28,15 +28,23 @@ export default function SavedPage() {
         if (controller.signal.aborted) return;
 
         const loaded = [];
+        const missingIds = [];
         let firstError = '';
-        for (const res of results) {
+        results.forEach((res, idx) => {
           if (res.status === 'fulfilled' && res.value) {
             loaded.push(res.value);
-          } else if (res.status === 'rejected' && !firstError) {
-            firstError = res.reason?.message || 'Unable to load saved listings.';
+          } else if (res.status === 'rejected') {
+            if (res.reason?.status === 404 || res.reason?.status === 400) {
+              missingIds.push(savedIds[idx]);
+            } else if (!firstError) {
+              firstError = res.reason?.message || 'Unable to load saved listings.';
+            }
           }
-        }
+        });
 
+        if (missingIds.length > 0) {
+          pruneSavedIds(missingIds);
+        }
         setSavedPgs(loaded);
         if (loaded.length === 0 && firstError) {
           setError(firstError);

@@ -831,9 +831,14 @@ export default function AdminPage() {
                       type="button"
                       className="portal-btn-danger"
                       onClick={async () => {
-                        await adminDeleteReview(token, rev._id);
-                        setNotice('Review deleted and rating recalculated.');
-                        await loadOverview();
+                        setActionError('');
+                        try {
+                          await adminDeleteReview(token, rev._id);
+                          setNotice('Review deleted and rating recalculated.');
+                          await loadOverview();
+                        } catch (err) {
+                          setActionError(err.message);
+                        }
                       }}
                     >
                       Remove review

@@ -49,8 +49,8 @@ export default function StudentDashboardPage() {
         setData(dash);
         const list = pgsResult.items || [];
         setPgOptions(list);
-        if (list.length > 0 && !complaintPgId) {
-          setComplaintPgId(list[0]._id);
+        if (list.length > 0) {
+          setComplaintPgId((prev) => prev || list[0]._id);
         }
       } catch (err) {
         if (err.name === 'AbortError') return;
@@ -59,7 +59,7 @@ export default function StudentDashboardPage() {
         setLoading(false);
       }
     },
-    [token, user?.role, complaintPgId]
+    [token, user?.role]
   );
 
   useEffect(() => {

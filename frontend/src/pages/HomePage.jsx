@@ -85,7 +85,7 @@ export default function HomePage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchPgListings({ city: 'Bengaluru' }, controller.signal)
+    fetchPgListings({ city: 'Bengaluru', summary: 'counts' }, controller.signal)
       .then((res) => {
         setAreaCounts(res.areaCounts || {});
       })
@@ -185,7 +185,7 @@ export default function HomePage() {
             <p className="cities-empty">No listed Bengaluru areas match &quot;{areaFilterText}&quot;.</p>
           ) : (
             <div className="cities-grid">
-              {visibleAreas.map((area) => {
+              {visibleAreas.map((area, index) => {
                 const count = areaCounts[area.name] || 0;
                 return (
                   <button
@@ -194,7 +194,13 @@ export default function HomePage() {
                     className="city-card"
                     onClick={() => openAreaPage(area.name)}
                   >
-                    <img src={area.image} alt={`${area.name}, Bengaluru`} className="city-card-bg" />
+                    <img
+                      src={area.image}
+                      alt={`${area.name}, Bengaluru`}
+                      className="city-card-bg"
+                      loading={index > 2 ? 'lazy' : 'eager'}
+                      decoding="async"
+                    />
                     <div className="city-card-scrim" aria-hidden="true" />
                     <div className="city-card-content">
                       <span className={`city-count-pill ${count > 0 ? 'has-count' : ''}`}>

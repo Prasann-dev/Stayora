@@ -4,6 +4,7 @@ import { PgListing } from '../models/PgListing.js';
 import { Review } from '../models/Review.js';
 import { SavedPlace } from '../models/SavedPlace.js';
 import { User } from '../models/User.js';
+import { warmNeighborhoodCells } from '../services/neighborhoodService.js';
 import { loginUser } from './authController.js';
 import {
   buildEditablePgUpdates,
@@ -75,6 +76,10 @@ export async function adminCreatePg(req, res) {
       verificationStatus: 'verified',
     });
 
+    if (typeof listing.location?.lat === 'number' && typeof listing.location?.lng === 'number') {
+      void warmNeighborhoodCells([listing.location]);
+    }
+
     return res.status(201).json({ data: listing });
   } catch (err) {
     const status =
@@ -110,6 +115,13 @@ export async function adminUpdatePg(req, res) {
 
     if (!updated) {
       return res.status(404).json({ error: 'PG listing not found.' });
+    }
+    if (
+      updated.verificationStatus === 'verified' &&
+      typeof updated.location?.lat === 'number' &&
+      typeof updated.location?.lng === 'number'
+    ) {
+      void warmNeighborhoodCells([updated.location]);
     }
     return res.json({ data: updated });
   } catch (err) {

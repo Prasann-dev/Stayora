@@ -200,7 +200,7 @@ export default function PgDetailsPage({ pgId }) {
         ratingBreakdown: result.ratingBreakdown || prev.ratingBreakdown,
         reviews: [result.review, ...(prev.reviews || [])],
       }));
-      setReviewerName('');
+      setReviewerName(user?.name || '');
       setRating(5);
       setComment('');
       setReviewSort('newest');
@@ -256,6 +256,7 @@ export default function PgDetailsPage({ pgId }) {
             <img
               src={currentPhotoUrl}
               alt={`${pg.name} photo ${activeImage + 1}`}
+              decoding="async"
               onError={() =>
                 setFailedPhotos((prev) => ({ ...prev, [activeImage]: true }))
               }
