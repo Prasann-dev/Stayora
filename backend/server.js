@@ -6,7 +6,6 @@ import { checkDbHealth, connectDB } from './config/db.js';
 import { ensureEnvAdminUser } from './controllers/authController.js';
 import adminRoutes from './routes/adminRoutes.js';
 import authRoutes from './routes/authRoutes.js';
-import ownerRoutes from './routes/ownerRoutes.js';
 import pgRoutes from './routes/pgRoutes.js';
 import studentRoutes from './routes/studentRoutes.js';
 import { UPLOADS_DIR } from './utils/pgHelpers.js';
@@ -56,7 +55,6 @@ app.get('/api/health', healthCheck);
 
 app.use('/api/auth', authRoutes);
 app.use('/api/student', studentRoutes);
-app.use('/api/owner', ownerRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api', pgRoutes);
 

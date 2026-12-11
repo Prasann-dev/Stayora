@@ -89,8 +89,11 @@ export async function fetchPgListings(filters = {}, signal) {
   };
 }
 
-export async function fetchPgById(id, signal) {
-  const res = await fetch(`${API_BASE}/pgs/${encodeURIComponent(id)}`, { signal });
+export async function fetchPgById(id, signal, token = '') {
+  const res = await fetch(`${API_BASE}/pgs/${encodeURIComponent(id)}`, {
+    signal,
+    headers: authHeaders(token),
+  });
   const json = await parseApiJson(res);
   return json.data;
 }
@@ -149,16 +152,6 @@ export async function removeFromShortlist(pgId, token = '') {
   return parseApiJson(res);
 }
 
-export async function submitVisitInquiry(payload, token = '') {
-  const res = await fetch(`${API_BASE}/inquiries`, {
-    method: 'POST',
-    headers: authHeaders(token, true),
-    body: JSON.stringify(payload),
-  });
-  const json = await parseApiJson(res);
-  return { inquiry: json.data };
-}
-
 // Student RBAC APIs
 export async function fetchStudentDashboard(token, signal) {
   const res = await fetch(`${API_BASE}/student/dashboard`, {
@@ -169,86 +162,9 @@ export async function fetchStudentDashboard(token, signal) {
   return json.data;
 }
 
-export async function createStudentBooking(token, payload) {
-  const res = await fetch(`${API_BASE}/student/bookings`, {
-    method: 'POST',
-    headers: authHeaders(token, true),
-    body: JSON.stringify(payload),
-  });
-  const json = await parseApiJson(res);
-  return json.data;
-}
-
-export async function cancelStudentBooking(token, bookingId) {
-  const res = await fetch(`${API_BASE}/student/bookings/${encodeURIComponent(bookingId)}/cancel`, {
-    method: 'PATCH',
-    headers: authHeaders(token),
-  });
-  const json = await parseApiJson(res);
-  return json.data;
-}
-
 export async function createStudentComplaint(token, payload) {
   const res = await fetch(`${API_BASE}/student/complaints`, {
     method: 'POST',
-    headers: authHeaders(token, true),
-    body: JSON.stringify(payload),
-  });
-  const json = await parseApiJson(res);
-  return json.data;
-}
-
-// Owner RBAC APIs
-export async function fetchOwnerOverview(token, signal) {
-  const res = await fetch(`${API_BASE}/owner/overview`, {
-    headers: authHeaders(token),
-    signal,
-  });
-  const json = await parseApiJson(res);
-  return json.data;
-}
-
-export async function ownerCreatePg(token, payload) {
-  const res = await fetch(`${API_BASE}/owner/pgs`, {
-    method: 'POST',
-    headers: authHeaders(token, true),
-    body: JSON.stringify(payload),
-  });
-  const json = await parseApiJson(res);
-  return json.data;
-}
-
-export async function ownerUpdatePg(token, pgId, payload) {
-  const res = await fetch(`${API_BASE}/owner/pgs/${encodeURIComponent(pgId)}`, {
-    method: 'PATCH',
-    headers: authHeaders(token, true),
-    body: JSON.stringify(payload),
-  });
-  const json = await parseApiJson(res);
-  return json.data;
-}
-
-export async function ownerDeletePg(token, pgId) {
-  const res = await fetch(`${API_BASE}/owner/pgs/${encodeURIComponent(pgId)}`, {
-    method: 'DELETE',
-    headers: authHeaders(token),
-  });
-  return parseApiJson(res);
-}
-
-export async function ownerRespondBooking(token, bookingId, status, ownerNote = '') {
-  const res = await fetch(`${API_BASE}/owner/bookings/${encodeURIComponent(bookingId)}`, {
-    method: 'PATCH',
-    headers: authHeaders(token, true),
-    body: JSON.stringify({ status, ownerNote }),
-  });
-  const json = await parseApiJson(res);
-  return json.data;
-}
-
-export async function ownerRespondInquiry(token, inquiryId, payload) {
-  const res = await fetch(`${API_BASE}/owner/inquiries/${encodeURIComponent(inquiryId)}`, {
-    method: 'PATCH',
     headers: authHeaders(token, true),
     body: JSON.stringify(payload),
   });
@@ -333,24 +249,6 @@ export async function adminUpdateComplaint(token, complaintId, payload) {
 
 export async function adminDeleteReview(token, reviewId) {
   const res = await fetch(`${API_BASE}/admin/reviews/${encodeURIComponent(reviewId)}`, {
-    method: 'DELETE',
-    headers: authHeaders(token),
-  });
-  return parseApiJson(res);
-}
-
-export async function adminUpdateInquiry(token, inquiryId, status) {
-  const res = await fetch(`${API_BASE}/admin/inquiries/${encodeURIComponent(inquiryId)}`, {
-    method: 'PATCH',
-    headers: authHeaders(token, true),
-    body: JSON.stringify({ status }),
-  });
-  const json = await parseApiJson(res);
-  return json.data;
-}
-
-export async function adminDeleteInquiry(token, inquiryId) {
-  const res = await fetch(`${API_BASE}/admin/inquiries/${encodeURIComponent(inquiryId)}`, {
     method: 'DELETE',
     headers: authHeaders(token),
   });

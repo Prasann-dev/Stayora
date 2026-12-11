@@ -9,7 +9,6 @@ import ComparePage from './pages/ComparePage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import ListPgPage from './pages/ListPgPage.jsx';
 import MatchPage from './pages/MatchPage.jsx';
-import OwnerDashboardPage from './pages/OwnerDashboardPage.jsx';
 import PgDetailsPage from './pages/PgDetailsPage.jsx';
 import SavedPage from './pages/SavedPage.jsx';
 import StudentDashboardPage from './pages/StudentDashboardPage.jsx';
@@ -22,9 +21,6 @@ function StayoraRouter() {
   }
   if (route.view === 'student') {
     return <StudentDashboardPage />;
-  }
-  if (route.view === 'owner') {
-    return <OwnerDashboardPage />;
   }
   if (route.view === 'city') {
     return (

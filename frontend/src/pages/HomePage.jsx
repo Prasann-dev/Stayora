@@ -37,8 +37,8 @@ const HOW_IT_WORKS_STEPS = [
   },
   {
     step: '03',
-    title: 'Book or Visit Directly',
-    body: 'Send a bed booking request from your Student account or call the PG owner directly.',
+    title: 'Contact Owner Directly',
+    body: 'Compare PGs side by side, check total costs, and reach the PG owner directly by phone or WhatsApp.',
   },
 ];
 
@@ -214,7 +214,7 @@ export default function HomePage() {
             <div className="owner-cta-copy">
               <h2>Manage a PG or hostel property?</h2>
               <p>
-                Add room photos, bed availability, and verification documents to connect with students directly.
+                Add room photos, sharing options, and verification documents to connect with students directly.
               </p>
             </div>
             <button
@@ -302,13 +302,6 @@ export default function HomePage() {
                   onClick={() => navigate('/student')}
                 >
                   Student Dashboard
-                </button>
-                <button
-                  type="button"
-                  className="footer-dir-btn"
-                  onClick={() => navigate('/owner')}
-                >
-                  Owner Dashboard
                 </button>
                 <button
                   type="button"

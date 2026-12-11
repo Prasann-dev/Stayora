@@ -96,16 +96,6 @@ export default function MainLayout({ children }) {
               </button>
             )}
 
-            {user?.role === 'owner' && (
-              <button
-                type="button"
-                className={`nav-item ${route.view === 'owner' ? 'is-active' : ''}`}
-                onClick={() => navigate('/owner')}
-              >
-                Owner Dashboard
-              </button>
-            )}
-
             {user?.role === 'admin' && (
               <button
                 type="button"

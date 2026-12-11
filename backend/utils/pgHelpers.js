@@ -3,12 +3,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
-import { Booking } from '../models/Booking.js';
 import { Complaint } from '../models/Complaint.js';
 import { PgListing } from '../models/PgListing.js';
 import { Review } from '../models/Review.js';
 import { SavedPlace } from '../models/SavedPlace.js';
-import { VisitInquiry } from '../models/VisitInquiry.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const UPLOADS_DIR = path.resolve(__dirname, '../uploads');
@@ -90,10 +88,10 @@ export async function persistSubmittedPhotos(rawPhotos = [], fallbackAttribution
 function sanitizeDocuments(rawDocs = []) {
   if (!Array.isArray(rawDocs)) return [];
   return rawDocs
-    .filter((doc) => doc?.title?.trim() && doc?.url?.trim())
+    .filter((doc) => doc?.url?.trim())
     .slice(0, 5)
     .map((doc) => ({
-      title: doc.title.trim(),
+      title: doc.title?.trim() || 'Verification Document',
       url: doc.url.trim(),
       verified: Boolean(doc.verified),
     }));
@@ -137,15 +135,11 @@ export async function createPgListingFromPayload(body = {}, options = {}) {
   }
 
   let location = { lat: null, lng: null };
-  if (
-    body.location &&
-    body.location.lat !== null &&
-    body.location.lng !== null &&
-    body.location.lat !== '' &&
-    body.location.lng !== ''
-  ) {
-    const lat = Number(body.location.lat);
-    const lng = Number(body.location.lng);
+  const rawLat = body.location?.lat ?? body.lat;
+  const rawLng = body.location?.lng ?? body.lng;
+  if (rawLat !== null && rawLat !== undefined && rawLng !== null && rawLng !== undefined && rawLat !== '' && rawLng !== '') {
+    const lat = Number(rawLat);
+    const lng = Number(rawLng);
     if (
       !Number.isFinite(lat) ||
       !Number.isFinite(lng) ||
@@ -254,8 +248,6 @@ export async function deletePgCascade(pgId) {
   await Promise.all([
     Review.deleteMany({ pgId }),
     SavedPlace.deleteMany({ pgId }),
-    VisitInquiry.deleteMany({ pgId }),
-    Booking.deleteMany({ pgId }),
     Complaint.deleteMany({ pgId }),
   ]);
 }

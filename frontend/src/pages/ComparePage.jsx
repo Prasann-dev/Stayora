@@ -279,11 +279,6 @@ export default function ComparePage() {
                       <div>
                         {pg.sharingTypes?.length ? pg.sharingTypes.join(', ') : 'Not provided'}
                       </div>
-                      {pg.totalBeds > 0 && (
-                        <div className="compare-muted">
-                          {pg.availableBeds ?? 0} of {pg.totalBeds} beds available
-                        </div>
-                      )}
                     </td>
                   ))}
                 </tr>

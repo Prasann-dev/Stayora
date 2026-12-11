@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
+import PgMap from '../components/PgMap.jsx';
 import RoleGuardNotice from '../components/RoleGuardNotice.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStayora } from '../context/StayoraContext.jsx';
 import {
   adminCreatePg,
-  adminDeleteInquiry,
   adminDeletePg,
   adminDeleteReview,
   adminDeleteUser,
   adminUpdateComplaint,
-  adminUpdateInquiry,
   adminUpdatePg,
   adminUpdateUser,
   fetchAdminOverview,
+  resolveImageUrl,
 } from '../services/pgService.js';
 import { getAreasForCity, STAYORA_CITIES } from '../utils/bengaluruAreas.js';
 import { formatInr } from '../utils/formatters.js';
@@ -37,8 +37,6 @@ function createEmptyAdminForm() {
     address: '',
     monthlyRent: '',
     securityDeposit: '',
-    totalBeds: '20',
-    availableBeds: '10',
     genderType: 'Co-living',
     sharingTypes: [],
     amenities: [],
@@ -83,6 +81,7 @@ export default function AdminPage() {
   const [rejectReasons, setRejectReasons] = useState({});
   const [complaintNotes, setComplaintNotes] = useState({});
   const [complaintStatus, setComplaintStatus] = useState({});
+  const [viewedPg, setViewedPg] = useState(null);
 
   const loadOverview = useCallback(
     async (signal) => {
@@ -146,7 +145,7 @@ export default function AdminPage() {
         <div className="portal-auth-card">
           <div className="portal-auth-head">
             <h1>Admin Sign In</h1>
-            <p>Enter your administrator credentials to manage PG approvals, users, bookings, and complaints.</p>
+            <p>Enter your administrator credentials to manage PG approvals, users, and complaints.</p>
           </div>
           <form className="portal-form" onSubmit={handleAdminSignIn}>
             <label className="portal-field">
@@ -197,9 +196,7 @@ export default function AdminPage() {
   const stats = overview?.stats || {};
   const pgs = overview?.pgs || [];
   const users = overview?.users || [];
-  const bookings = overview?.bookings || [];
   const reviews = overview?.reviews || [];
-  const inquiries = overview?.inquiries || [];
   const complaints = overview?.complaints || [];
   const pendingPgs = pgs.filter((p) => p.verificationStatus === 'pending_review');
 
@@ -233,8 +230,6 @@ export default function AdminPage() {
         ...form,
         monthlyRent: form.monthlyRent === '' ? null : Number(form.monthlyRent),
         securityDeposit: form.securityDeposit === '' ? null : Number(form.securityDeposit),
-        totalBeds: Number(form.totalBeds) || 0,
-        availableBeds: Number(form.availableBeds) || 0,
         photos,
       });
 
@@ -326,7 +321,7 @@ export default function AdminPage() {
         <div>
           <h1>Admin Control Console</h1>
           <p className="portal-subtitle">
-            Verify owner submissions & documents, manage users, monitor bookings/complaints, and moderate reviews.
+            Verify owner submissions & documents, manage users, handle complaints, and moderate reviews.
           </p>
         </div>
         <div className="portal-actions">
@@ -360,9 +355,9 @@ export default function AdminPage() {
           </strong>
         </div>
         <div className="portal-stat-card">
-          <span>Bookings / Enquiries</span>
+          <span>Published / Rejected PGs</span>
           <strong>
-            {stats.totalBookings ?? 0} / {stats.totalInquiries ?? 0}
+            {stats.publishedPgs ?? 0} / {stats.rejectedPgs ?? 0}
           </strong>
         </div>
         <div className="portal-stat-card">
@@ -463,24 +458,6 @@ export default function AdminPage() {
               />
             </label>
             <label className="portal-field">
-              Total Beds
-              <input
-                type="number"
-                min={0}
-                value={form.totalBeds}
-                onChange={(e) => setForm({ ...form, totalBeds: e.target.value })}
-              />
-            </label>
-            <label className="portal-field">
-              Available Beds
-              <input
-                type="number"
-                min={0}
-                value={form.availableBeds}
-                onChange={(e) => setForm({ ...form, availableBeds: e.target.value })}
-              />
-            </label>
-            <label className="portal-field">
               Owner Name *
               <input
                 type="text"
@@ -569,24 +546,10 @@ export default function AdminPage() {
         </button>
         <button
           type="button"
-          className={`portal-tab-btn ${tab === 'bookings' ? 'is-active' : ''}`}
-          onClick={() => setTab('bookings')}
-        >
-          Bookings ({bookings.length})
-        </button>
-        <button
-          type="button"
           className={`portal-tab-btn ${tab === 'complaints' ? 'is-active' : ''}`}
           onClick={() => setTab('complaints')}
         >
           Complaints ({complaints.length})
-        </button>
-        <button
-          type="button"
-          className={`portal-tab-btn ${tab === 'inquiries' ? 'is-active' : ''}`}
-          onClick={() => setTab('inquiries')}
-        >
-          Enquiries ({inquiries.length})
         </button>
         <button
           type="button"
@@ -614,8 +577,7 @@ export default function AdminPage() {
                       <span className="portal-badge portal-badge--warn">pending verification</span>
                     </div>
                     <p>
-                      {pg.locality} | {pg.genderType} | Rent: {formatInr(pg.monthlyRent)} | Beds:{' '}
-                      {pg.availableBeds ?? 0}/{pg.totalBeds ?? 0}
+                      {pg.locality} | {pg.genderType} | Rent: {formatInr(pg.monthlyRent)}
                     </p>
                     <span className="portal-item-meta">
                       Owner: {pg.ownerName} ({pg.ownerId?.email || pg.contactEmail || pg.contactPhone})
@@ -631,13 +593,20 @@ export default function AdminPage() {
                             rel="noreferrer"
                             className="portal-doc-link"
                           >
-                            Verify Doc: {doc.title} ({doc.verified ? 'verified' : 'unverified'})
+                            Verify Doc: {doc.title} ({doc.verified ? 'verified' : 'unverified'}) — {doc.url}
                           </a>
                         ))}
                       </div>
                     )}
                   </div>
                   <div className="portal-row-actions">
+                    <button
+                      type="button"
+                      className="portal-btn-outline"
+                      onClick={() => setViewedPg(pg)}
+                    >
+                      View
+                    </button>
                     <button
                       type="button"
                       className="portal-btn-primary"
@@ -694,8 +663,7 @@ export default function AdminPage() {
                     </span>
                   </div>
                   <p>
-                    {pg.locality} | {pg.genderType} | {formatInr(pg.monthlyRent)} | Beds:{' '}
-                    {pg.availableBeds ?? 0}/{pg.totalBeds ?? 0}
+                    {pg.locality} | {pg.genderType} | {formatInr(pg.monthlyRent)}
                   </p>
                   <span className="portal-item-meta">
                     Owner: {pg.ownerName} | Reviews: {pg.reviewCount || 0}
@@ -705,7 +673,7 @@ export default function AdminPage() {
                   <button
                     type="button"
                     className="portal-btn-outline"
-                    onClick={() => navigate(`/pg/${pg._id}`)}
+                    onClick={() => setViewedPg(pg)}
                   >
                     View
                   </button>
@@ -784,38 +752,6 @@ export default function AdminPage() {
         </div>
       )}
 
-      {overview && tab === 'bookings' && (
-        <div className="portal-panel">
-          <h2>All Booking Requests</h2>
-          {bookings.length === 0 ? (
-            <p className="portal-empty">No booking requests yet.</p>
-          ) : (
-            <ul className="portal-list">
-              {bookings.map((b) => (
-                <li key={b._id} className="portal-list-item">
-                  <div className="portal-item-main">
-                    <div className="portal-item-title-row">
-                      <strong>
-                        {b.studentId?.name || 'Student'} - {b.pgId?.name || 'PG'}
-                      </strong>
-                      <span className={`portal-badge ${statusBadgeClass(b.status)}`}>
-                        {b.status}
-                      </span>
-                    </div>
-                    <p>
-                      {b.roomType} room | Move-in: {b.moveInDate} | Rent: {formatInr(b.monthlyRent)}
-                    </p>
-                    <span className="portal-item-meta">
-                      Ref: {b.referenceId} | Owner: {b.ownerId?.name || 'Unassigned'}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
       {overview && tab === 'complaints' && (
         <div className="portal-panel">
           <h2>Student Complaints & Safety Reports</h2>
@@ -874,55 +810,6 @@ export default function AdminPage() {
         </div>
       )}
 
-      {overview && tab === 'inquiries' && (
-        <div className="portal-panel">
-          <h2>Visit Enquiries</h2>
-          {inquiries.length === 0 ? (
-            <p className="portal-empty">No enquiries logged yet.</p>
-          ) : (
-            <ul className="portal-list">
-              {inquiries.map((inq) => (
-                <li key={inq._id} className="portal-list-item">
-                  <div className="portal-item-main">
-                    <strong>
-                      {inq.name} ({inq.phone})
-                    </strong>
-                    <p>
-                      PG: {inq.pgId?.name || 'Removed'} | Ref: {inq.referenceId} | Preferred:{' '}
-                      {inq.preferredDate || 'Flexible'}
-                    </p>
-                  </div>
-                  <div className="portal-row-actions">
-                    <select
-                      className="portal-inline-select"
-                      value={inq.status}
-                      onChange={async (e) => {
-                        await adminUpdateInquiry(token, inq._id, e.target.value);
-                        await loadOverview();
-                      }}
-                    >
-                      <option value="pending">pending</option>
-                      <option value="contacted">contacted</option>
-                      <option value="closed">closed</option>
-                    </select>
-                    <button
-                      type="button"
-                      className="portal-btn-danger"
-                      onClick={async () => {
-                        await adminDeleteInquiry(token, inq._id);
-                        await loadOverview();
-                      }}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
       {overview && tab === 'reviews' && (
         <div className="portal-panel">
           <h2>Public Review Moderation</h2>
@@ -956,6 +843,220 @@ export default function AdminPage() {
               ))}
             </ul>
           )}
+        </div>
+      )}
+
+      {viewedPg && (
+        <div
+          className="admin-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-view-pg-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setViewedPg(null);
+          }}
+        >
+          <div className="admin-modal-card">
+            <div className="admin-modal-head">
+              <div>
+                <div className="portal-item-title-row">
+                  <h2 id="admin-view-pg-title">{viewedPg.name}</h2>
+                  <span className={`portal-badge ${statusBadgeClass(viewedPg.verificationStatus)}`}>
+                    {viewedPg.verificationStatus}
+                  </span>
+                </div>
+                <p className="portal-subtitle">
+                  {viewedPg.locality}, {viewedPg.city || 'Bengaluru'} · {viewedPg.address}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="portal-btn-outline"
+                onClick={() => setViewedPg(null)}
+              >
+                Close
+              </button>
+            </div>
+
+            {viewedPg.photos?.length > 0 ? (
+              <div className="admin-modal-photos">
+                {viewedPg.photos.map((photo, idx) => (
+                  <figure key={`${photo.url}-${idx}`} className="admin-modal-photo-card">
+                    <img
+                      src={resolveImageUrl(photo.url)}
+                      alt={`${viewedPg.name} preview ${idx + 1}`}
+                    />
+                    <figcaption>
+                      {photo.license || 'owner-granted'}
+                      {photo.attribution ? ` · ${photo.attribution}` : ''}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            ) : (
+              <p className="portal-empty">No photos uploaded with this submission.</p>
+            )}
+
+            <div className="admin-modal-facts">
+              <div>
+                <span>Monthly Rent</span>
+                <strong>{formatInr(viewedPg.monthlyRent)}</strong>
+              </div>
+              <div>
+                <span>Security Deposit</span>
+                <strong>{formatInr(viewedPg.securityDeposit)}</strong>
+              </div>
+              <div>
+                <span>Category</span>
+                <strong>{viewedPg.genderType || 'Co-living'}</strong>
+              </div>
+              <div>
+                <span>Room Sharing</span>
+                <strong>
+                  {viewedPg.sharingTypes?.length ? viewedPg.sharingTypes.join(', ') : 'Not specified'}
+                </strong>
+              </div>
+              <div>
+                <span>Coordinates</span>
+                <strong>
+                  {typeof viewedPg.location?.lat === 'number' &&
+                  typeof viewedPg.location?.lng === 'number'
+                    ? `${viewedPg.location.lat}, ${viewedPg.location.lng}`
+                    : 'Not provided'}
+                </strong>
+              </div>
+              <div>
+                <span>Owner & Contact</span>
+                <strong>
+                  {viewedPg.ownerName} · {viewedPg.contactPhone || 'No phone'}
+                  {viewedPg.ownerId?.email || viewedPg.contactEmail
+                    ? ` (${viewedPg.ownerId?.email || viewedPg.contactEmail})`
+                    : ''}
+                </strong>
+              </div>
+              <div>
+                <span>Source</span>
+                <strong>{viewedPg.sourceName || viewedPg.sourceType || 'Owner Submission'}</strong>
+              </div>
+            </div>
+
+            {viewedPg.amenities?.length > 0 && (
+              <div className="admin-modal-section">
+                <span className="admin-modal-label">Amenities</span>
+                <div className="portal-check-row">
+                  {viewedPg.amenities.map((item) => (
+                    <span key={item} className="portal-badge">
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="admin-modal-section">
+              <span className="admin-modal-label">Verification Documents</span>
+              {viewedPg.documents?.length > 0 ? (
+                <ul className="admin-doc-list">
+                  {viewedPg.documents.map((doc, idx) => (
+                    <li key={`${doc.url}-${idx}`} className="admin-doc-item">
+                      <div className="admin-doc-meta">
+                        <strong>{doc.title || 'Verification Document'}</strong>
+                        <span
+                          className={`portal-badge ${
+                            doc.verified ? 'portal-badge--success' : 'portal-badge--warn'
+                          }`}
+                        >
+                          {doc.verified ? 'verified' : 'unverified'}
+                        </span>
+                      </div>
+                      <a
+                        href={doc.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="admin-doc-url"
+                      >
+                        {doc.url}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="portal-empty">No verification documents provided.</p>
+              )}
+            </div>
+
+            {(typeof viewedPg.location?.lat === 'number' || viewedPg.address) && (
+              <PgMap
+                lat={viewedPg.location?.lat ?? null}
+                lng={viewedPg.location?.lng ?? null}
+                query={[viewedPg.name, viewedPg.address, viewedPg.locality, 'Bengaluru']
+                  .filter(Boolean)
+                  .join(', ')}
+                height="200px"
+                title={`${viewedPg.name} map preview`}
+              />
+            )}
+
+            {viewedPg.rejectionReason && (
+              <p className="portal-banner-error">
+                Rejection reason: {viewedPg.rejectionReason}
+              </p>
+            )}
+
+            <div className="admin-modal-footer">
+              {viewedPg.verificationStatus === 'pending_review' && (
+                <>
+                  <button
+                    type="button"
+                    className="portal-btn-primary"
+                    onClick={async () => {
+                      await handleVerifyDocuments(viewedPg);
+                      setViewedPg(null);
+                    }}
+                  >
+                    Verify Docs & Approve
+                  </button>
+                  <button
+                    type="button"
+                    className="portal-btn-danger"
+                    onClick={async () => {
+                      await handlePgUpdate(
+                        viewedPg._id,
+                        {
+                          verificationStatus: 'rejected',
+                          rejectionReason:
+                            rejectReasons[viewedPg._id]?.trim() ||
+                            'Incomplete property details or verification document.',
+                        },
+                        `Rejected "${viewedPg.name}".`
+                      );
+                      setViewedPg(null);
+                    }}
+                  >
+                    Reject
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                className="portal-btn-outline"
+                onClick={() => {
+                  const id = viewedPg._id;
+                  setViewedPg(null);
+                  navigate(`/pg/${id}`);
+                }}
+              >
+                Open Full Page ↗
+              </button>
+              <button
+                type="button"
+                className="portal-btn-outline"
+                onClick={() => setViewedPg(null)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>

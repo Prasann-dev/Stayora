@@ -6,7 +6,7 @@ import './AuthPage.css';
 
 const ROLE_DESTINATIONS = {
   student: '/student',
-  owner: '/owner',
+  owner: '/list',
   admin: '/admin',
 };
 
@@ -158,7 +158,7 @@ export default function AuthPage() {
                   />
                 </svg>
               </span>
-              <span>Easy Booking</span>
+              <span>Direct Owner Contact</span>
             </span>
 
             <span className="auth-trust-item">

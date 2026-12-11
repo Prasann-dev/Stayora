@@ -1,9 +1,7 @@
-import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { PgListing } from '../models/PgListing.js';
 import { Review } from '../models/Review.js';
 import { SavedPlace } from '../models/SavedPlace.js';
-import { VisitInquiry } from '../models/VisitInquiry.js';
 import {
   buildRatingBreakdown,
   createPgListingFromPayload,
@@ -198,10 +196,12 @@ export async function getPgById(req, res) {
   }
 
   try {
-    const pg = await PgListing.findOne({
-      _id: id,
-      verificationStatus: { $in: PUBLIC_VERIFICATION_STATUSES },
-    }).lean();
+    const filter =
+      req.user?.role === 'admin'
+        ? { _id: id }
+        : { _id: id, verificationStatus: { $in: PUBLIC_VERIFICATION_STATUSES } };
+
+    const pg = await PgListing.findOne(filter).lean();
 
     if (!pg) {
       return res.status(404).json({ error: 'PG listing not found or pending admin approval.' });
@@ -354,60 +354,5 @@ export async function removeShortlist(req, res) {
   } catch (err) {
     console.error('Failed to remove saved listing:', err);
     return res.status(500).json({ error: 'Unable to remove listing from shortlist.' });
-  }
-}
-
-export async function createVisitInquiry(req, res) {
-  const { pgId, name, phone, preferredDate, notes = '' } = req.body || {};
-  const resolvedPgId = (pgId || '').trim();
-  const resolvedName = (name || req.user?.name || '').trim();
-  const resolvedPhone = (phone || req.user?.phone || '').trim();
-
-  if (!resolvedPgId || !mongoose.Types.ObjectId.isValid(resolvedPgId)) {
-    return res.status(400).json({ error: 'A valid PG listing ID is required.' });
-  }
-  if (!resolvedName || resolvedPhone.length < 8 || !preferredDate) {
-    return res.status(400).json({
-      error: 'Please provide your full name, a valid phone number, and a preferred visit date.',
-    });
-  }
-
-  try {
-    const pg = await PgListing.findOne({
-      _id: resolvedPgId,
-      verificationStatus: { $in: PUBLIC_VERIFICATION_STATUSES },
-    })
-      .select('name ownerId')
-      .lean();
-    if (!pg) {
-      return res.status(404).json({ error: 'PG listing not found.' });
-    }
-
-    const inquiry = await VisitInquiry.create({
-      referenceId: `STY-${crypto.randomInt(100000, 999999)}`,
-      pgId: resolvedPgId,
-      studentId: req.user?.role === 'student' ? req.user._id : null,
-      ownerId: pg.ownerId || null,
-      name: resolvedName,
-      phone: resolvedPhone,
-      preferredDate,
-      notes: notes.trim(),
-    });
-
-    return res.status(201).json({
-      data: {
-        referenceId: inquiry.referenceId,
-        pgId: String(inquiry.pgId),
-        pgName: pg.name,
-        name: inquiry.name,
-        phone: inquiry.phone,
-        preferredDate: inquiry.preferredDate,
-        notes: inquiry.notes,
-        createdAt: inquiry.createdAt,
-      },
-    });
-  } catch (err) {
-    console.error('Failed to create visit inquiry:', err);
-    return res.status(500).json({ error: 'Unable to schedule visit right now.' });
   }
 }

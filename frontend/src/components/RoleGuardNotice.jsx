@@ -4,7 +4,7 @@ import '../styles/dashboard.css';
 
 const ROLE_HOME = {
   student: '/student',
-  owner: '/owner',
+  owner: '/list',
   admin: '/admin',
 };
 
@@ -38,7 +38,7 @@ export default function RoleGuardNotice({ requiredRole, title, description }) {
               className="portal-btn-primary"
               onClick={() => navigate(ROLE_HOME[user.role] || '/')}
             >
-              Go to my {user.role} dashboard
+              {user.role === 'owner' ? 'Go to List Your PG' : `Go to my ${user.role} dashboard`}
             </button>
           )}
           <button type="button" className="portal-btn-outline" onClick={() => navigate('/')}>

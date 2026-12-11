@@ -1,11 +1,9 @@
 import mongoose from 'mongoose';
-import { Booking } from '../models/Booking.js';
 import { Complaint } from '../models/Complaint.js';
 import { PgListing } from '../models/PgListing.js';
 import { Review } from '../models/Review.js';
 import { SavedPlace } from '../models/SavedPlace.js';
 import { User } from '../models/User.js';
-import { VisitInquiry } from '../models/VisitInquiry.js';
 import { loginUser } from './authController.js';
 import {
   buildEditablePgUpdates,
@@ -22,20 +20,13 @@ export function adminLogin(req, res) {
 
 export async function getAdminOverview(_req, res) {
   try {
-    const [pgs, users, bookings, reviews, inquiries, complaints] = await Promise.all([
+    const [pgs, users, reviews, complaints] = await Promise.all([
       PgListing.find({}).sort({ createdAt: -1 }).populate('ownerId', 'name email phone').lean(),
       User.find({ role: { $ne: 'admin' } })
         .select('-passwordHash')
         .sort({ createdAt: -1 })
         .lean(),
-      Booking.find({})
-        .sort({ createdAt: -1 })
-        .populate('pgId', 'name locality')
-        .populate('studentId', 'name email phone')
-        .populate('ownerId', 'name email')
-        .lean(),
       Review.find({}).sort({ createdAt: -1 }).populate('pgId', 'name locality').lean(),
-      VisitInquiry.find({}).sort({ createdAt: -1 }).populate('pgId', 'name locality').lean(),
       Complaint.find({})
         .sort({ createdAt: -1 })
         .populate('pgId', 'name locality')
@@ -55,17 +46,12 @@ export async function getAdminOverview(_req, res) {
           rejectedPgs: pgs.filter((p) => p.verificationStatus === 'rejected').length,
           totalStudents: students.length,
           totalOwners: owners.length,
-          totalBookings: bookings.length,
-          pendingBookings: bookings.filter((b) => b.status === 'pending').length,
           totalReviews: reviews.length,
-          totalInquiries: inquiries.length,
           openComplaints: complaints.filter((c) => c.status !== 'resolved').length,
         },
         pgs,
         users,
-        bookings,
         reviews,
-        inquiries,
         complaints,
       },
     });
@@ -218,7 +204,6 @@ export async function adminDeleteUser(req, res) {
       );
     } else {
       await Promise.all([
-        Booking.deleteMany({ studentId: userId }),
         SavedPlace.deleteMany({ studentId: userId }),
         Complaint.deleteMany({ studentId: userId }),
       ]);
@@ -282,50 +267,5 @@ export async function adminDeleteReview(req, res) {
   } catch (err) {
     console.error('Admin delete review failed:', err);
     return res.status(500).json({ error: 'Unable to delete review.' });
-  }
-}
-
-export async function adminUpdateInquiry(req, res) {
-  const { inquiryId } = req.params;
-  if (!mongoose.Types.ObjectId.isValid(inquiryId)) {
-    return res.status(400).json({ error: 'Invalid inquiry ID.' });
-  }
-
-  const status = req.body?.status;
-  if (!['pending', 'contacted', 'closed'].includes(status)) {
-    return res.status(400).json({ error: 'Invalid inquiry status.' });
-  }
-
-  try {
-    const updated = await VisitInquiry.findByIdAndUpdate(
-      inquiryId,
-      { $set: { status } },
-      { new: true }
-    ).lean();
-    if (!updated) {
-      return res.status(404).json({ error: 'Inquiry not found.' });
-    }
-    return res.json({ data: updated });
-  } catch (err) {
-    console.error('Admin update inquiry failed:', err);
-    return res.status(500).json({ error: 'Unable to update inquiry.' });
-  }
-}
-
-export async function adminDeleteInquiry(req, res) {
-  const { inquiryId } = req.params;
-  if (!mongoose.Types.ObjectId.isValid(inquiryId)) {
-    return res.status(400).json({ error: 'Invalid inquiry ID.' });
-  }
-
-  try {
-    const deleted = await VisitInquiry.findByIdAndDelete(inquiryId).lean();
-    if (!deleted) {
-      return res.status(404).json({ error: 'Inquiry not found.' });
-    }
-    return res.json({ deleted: true, inquiryId });
-  } catch (err) {
-    console.error('Admin delete inquiry failed:', err);
-    return res.status(500).json({ error: 'Unable to delete inquiry.' });
   }
 }

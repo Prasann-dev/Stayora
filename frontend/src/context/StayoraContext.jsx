@@ -33,7 +33,6 @@ function parseCurrentRoute() {
 
   if (target === '/auth') return { view: 'auth', pgId: null };
   if (target === '/student') return { view: 'student', pgId: null };
-  if (target === '/owner') return { view: 'owner', pgId: null };
   if (target === '/saved') return { view: 'saved', pgId: null };
   if (target === '/compare') return { view: 'compare', pgId: null };
   if (target === '/calculator') {

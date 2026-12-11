@@ -5,6 +5,7 @@ import {
   calculateMonthlyBudget,
   formatInr,
   getFoodStatus,
+  parseCoordinatesText,
 } from './formatters.js';
 
 test('formatInr formats Indian rupee numbers and handles missing values', () => {
@@ -45,4 +46,20 @@ test('calculateMonthlyBudget sums monthly recurring costs, deposit, and annual e
     securityDeposit: 0,
     annualCost: 0,
   });
+});
+
+test('parseCoordinatesText extracts lat/lng from Google Maps links and coordinate pairs', () => {
+  assert.deepEqual(
+    parseCoordinatesText('https://www.google.com/maps/@12.9784,77.6408,16z'),
+    { lat: 12.9784, lng: 77.6408 }
+  );
+  assert.deepEqual(
+    parseCoordinatesText('https://www.google.com/maps/place/Test/data=!3d12.9352!4d77.6245'),
+    { lat: 12.9352, lng: 77.6245 }
+  );
+  assert.deepEqual(parseCoordinatesText('12.9716, 77.5946'), {
+    lat: 12.9716,
+    lng: 77.5946,
+  });
+  assert.equal(parseCoordinatesText('invalid text'), null);
 });

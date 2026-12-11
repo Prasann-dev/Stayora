@@ -3,12 +3,10 @@ import PgMap from '../components/PgMap.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStayora } from '../context/StayoraContext.jsx';
 import {
-  createStudentBooking,
   fetchPgById,
   fetchPgReviews,
   resolveImageUrl,
   submitPgReview,
-  submitVisitInquiry,
 } from '../services/pgService.js';
 import './PgDetailsPage.css';
 
@@ -17,12 +15,6 @@ const VERIFICATION_TEXT = {
   osm_community: 'OpenStreetMap community record',
   pending_review: 'Owner submitted (pending review)',
 };
-
-function getTomorrowIso() {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return d.toISOString().split('T')[0];
-}
 
 function formatGenderBadge(genderType) {
   if (genderType === 'Boys') return 'For Boys PG';
@@ -73,23 +65,6 @@ export default function PgDetailsPage({ pgId }) {
   const [failedPhotos, setFailedPhotos] = useState({});
   const [copiedShare, setCopiedShare] = useState(false);
 
-  // Visit inquiry state
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [preferredDate, setPreferredDate] = useState(getTomorrowIso);
-  const [notes, setNotes] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState('');
-  const [confirmation, setConfirmation] = useState(null);
-
-  // Student booking state
-  const [roomType, setRoomType] = useState('Single');
-  const [moveInDate, setMoveInDate] = useState(getTomorrowIso);
-  const [bookingNotes, setBookingNotes] = useState('');
-  const [bookingSubmitting, setBookingSubmitting] = useState(false);
-  const [bookingError, setBookingError] = useState('');
-  const [bookingConfirmation, setBookingConfirmation] = useState(null);
-
   // Public Google-style reviews state
   const [reviewSort, setReviewSort] = useState('newest');
   const [reviewerName, setReviewerName] = useState('');
@@ -100,8 +75,6 @@ export default function PgDetailsPage({ pgId }) {
 
   useEffect(() => {
     if (user) {
-      setName((prev) => prev || user.name || '');
-      setPhone((prev) => prev || user.phone || '');
       setReviewerName((prev) => prev || user.name || '');
     }
   }, [user]);
@@ -110,13 +83,12 @@ export default function PgDetailsPage({ pgId }) {
     const controller = new AbortController();
     setLoading(true);
     setLoadError('');
-    setConfirmation(null);
     setActiveImage(0);
     setFailedPhotos({});
     setCopiedShare(false);
     setReviewSort('newest');
 
-    fetchPgById(pgId, controller.signal)
+    fetchPgById(pgId, controller.signal, token)
       .then((data) => {
         setPg(data);
         setLoading(false);
@@ -129,7 +101,7 @@ export default function PgDetailsPage({ pgId }) {
       });
 
     return () => controller.abort();
-  }, [pgId]);
+  }, [pgId, token]);
 
   async function handleSortReviews(nextSort) {
     setReviewSort(nextSort);
@@ -200,54 +172,6 @@ export default function PgDetailsPage({ pgId }) {
   const hasPower = Array.from(amenitiesSet).some((a) => a.includes('power') || a.includes('backup'));
   const hasWifi = Array.from(amenitiesSet).some((a) => a.includes('wi-fi') || a.includes('wifi'));
 
-  async function handleInquirySubmit(e) {
-    e.preventDefault();
-    setFormError('');
-    if (!name.trim() || phone.trim().length < 8) {
-      setFormError('Enter your full name and a valid contact number.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const result = await submitVisitInquiry(
-        {
-          pgId: pg._id,
-          name,
-          phone,
-          preferredDate,
-          notes,
-        },
-        token
-      );
-      setConfirmation(result.inquiry);
-    } catch (err) {
-      setFormError(err.message || 'Unable to save visit inquiry right now.');
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function handleBookingSubmit(e) {
-    e.preventDefault();
-    setBookingError('');
-    setBookingSubmitting(true);
-    try {
-      const booking = await createStudentBooking(token, {
-        pgId: pg._id,
-        roomType,
-        moveInDate,
-        notes: bookingNotes,
-      });
-      setBookingConfirmation(booking);
-      setBookingNotes('');
-    } catch (err) {
-      setBookingError(err.message || 'Unable to submit booking request.');
-    } finally {
-      setBookingSubmitting(false);
-    }
-  }
-
   async function handleReviewSubmit(e) {
     e.preventDefault();
     setReviewError('');
@@ -288,7 +212,19 @@ export default function PgDetailsPage({ pgId }) {
   return (
     <div className="container detail-page">
       <div className="detail-topbar">
-        <button type="button" className="back-button" onClick={() => navigate('/')}>
+        <button
+          type="button"
+          className="back-button"
+          onClick={() =>
+            navigate(
+              user?.role === 'admin' &&
+                pg.verificationStatus !== 'verified' &&
+                pg.verificationStatus !== 'osm_community'
+                ? '/admin'
+                : '/'
+            )
+          }
+        >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path
               d="M15 18L9 12L15 6"
@@ -298,7 +234,13 @@ export default function PgDetailsPage({ pgId }) {
               strokeLinejoin="round"
             />
           </svg>
-          <span>All Bengaluru listings</span>
+          <span>
+            {user?.role === 'admin' &&
+            pg.verificationStatus !== 'verified' &&
+            pg.verificationStatus !== 'osm_community'
+              ? 'Back to Admin Console'
+              : 'All Bengaluru listings'}
+          </span>
         </button>
 
         <span className="source-status-pill">
@@ -712,6 +654,37 @@ export default function PgDetailsPage({ pgId }) {
                 No public reviews yet. Be the first resident or visitor to share a review.
               </p>
             )}
+            {user?.role === 'admin' && (
+              <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid var(--color-border)' }}>
+                <h3>Verification Documents</h3>
+                {pg.documents?.length > 0 ? (
+                  <ul className="review-list">
+                    {pg.documents.map((doc, idx) => (
+                      <li key={`${doc.url}-${idx}`} className="review-item">
+                        <div className="review-item-head">
+                          <strong>
+                            {doc.title || 'Verification Document'} ({doc.verified ? 'verified' : 'unverified'})
+                          </strong>
+                        </div>
+                        <p className="review-body">
+                          URL:{' '}
+                          <a
+                            href={doc.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: 'var(--color-navy)', textDecoration: 'underline', overflowWrap: 'anywhere' }}
+                          >
+                            {doc.url}
+                          </a>
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="detail-description">No verification documents provided.</p>
+                )}
+              </div>
+            )}
           </section>
         </div>
 
@@ -726,11 +699,6 @@ export default function PgDetailsPage({ pgId }) {
             ) : (
               <p className="price-highlight-missing">Rent: Not provided</p>
             )}
-            {pg.totalBeds > 0 && (
-              <span className="price-highlight-label">
-                {pg.availableBeds ?? 0} of {pg.totalBeds} beds available
-              </span>
-            )}
             <button
               type="button"
               className="calc-total-btn"
@@ -738,85 +706,6 @@ export default function PgDetailsPage({ pgId }) {
             >
               Calculate Total Cost
             </button>
-          </div>
-
-          <div className="booking-card">
-            {user?.role === 'student' ? (
-              bookingConfirmation ? (
-                <div className="booking-success" role="status">
-                  <h3>Booking request sent</h3>
-                  <p>
-                    Reference <strong>{bookingConfirmation.referenceId}</strong> ({bookingConfirmation.roomType} room, move-in {bookingConfirmation.moveInDate}) has been sent to the PG owner.
-                  </p>
-                  <button
-                    type="button"
-                    className="primary-btn"
-                    onClick={() => navigate('/student')}
-                  >
-                    Track in Student Dashboard
-                  </button>
-                </div>
-              ) : (
-                <form className="booking-form" onSubmit={handleBookingSubmit}>
-                  <h3>Request bed booking</h3>
-                  <label className="form-group" htmlFor="booking-room-type">
-                    <span>Room sharing</span>
-                    <select
-                      id="booking-room-type"
-                      value={roomType}
-                      onChange={(e) => setRoomType(e.target.value)}
-                    >
-                      <option value="Single">Single</option>
-                      <option value="Double">Double</option>
-                      <option value="Triple">Triple</option>
-                    </select>
-                  </label>
-                  <label className="form-group" htmlFor="booking-move-in">
-                    <span>Expected move-in date</span>
-                    <input
-                      id="booking-move-in"
-                      type="date"
-                      min={new Date().toISOString().split('T')[0]}
-                      value={moveInDate}
-                      onChange={(e) => setMoveInDate(e.target.value)}
-                      required
-                    />
-                  </label>
-                  <label className="form-group" htmlFor="booking-notes">
-                    <span>Notes for owner (optional)</span>
-                    <input
-                      id="booking-notes"
-                      type="text"
-                      value={bookingNotes}
-                      onChange={(e) => setBookingNotes(e.target.value)}
-                      placeholder="Course, workplace, or preference"
-                    />
-                  </label>
-                  {bookingError && <p className="form-error">{bookingError}</p>}
-                  <button type="submit" className="primary-btn" disabled={bookingSubmitting}>
-                    {bookingSubmitting ? 'Sending request...' : 'Request booking'}
-                  </button>
-                </form>
-              )
-            ) : (
-              <div className="booking-form">
-                <h3>Book a bed at this PG</h3>
-                <p className="contact-missing-note">
-                  {user
-                    ? `Signed in as ${user.role}. Only student accounts can submit bed booking requests.`
-                    : 'Sign in with a student account to send a booking request to the PG owner.'}
-                </p>
-                {!user && (
-                  <button
-                    type="button"
-                    className="primary-btn"
-                    onClick={() => navigate('/auth?role=student')}
-                  >
-                    Sign in as Student
-                  </button>
-                )}
-              </div>
-            )}
           </div>
 
           <div className="owner-contact-card">
@@ -882,85 +771,6 @@ export default function PgDetailsPage({ pgId }) {
                 </a>
               )}
             </div>
-          </div>
-
-          <div className="booking-card">
-            {confirmation ? (
-              <div className="booking-success" role="status">
-                <h3>Visit inquiry saved</h3>
-                <p>
-                  Reference <strong>{confirmation.referenceId}</strong> for{' '}
-                  <strong>{pg.name}</strong> on {confirmation.preferredDate}.
-                </p>
-                {hasPhone && (
-                  <p className="success-note">Listed phone: {pg.contactPhone}</p>
-                )}
-                <button
-                  type="button"
-                  className="secondary-btn"
-                  onClick={() => setConfirmation(null)}
-                >
-                  Submit another request
-                </button>
-              </div>
-            ) : (
-              <form className="booking-form" onSubmit={handleInquirySubmit} noValidate>
-                <h3>Log a visit inquiry</h3>
-
-                <label className="form-group" htmlFor="visit-date">
-                  <span>Preferred visit date</span>
-                  <input
-                    id="visit-date"
-                    type="date"
-                    min={new Date().toISOString().split('T')[0]}
-                    value={preferredDate}
-                    onChange={(e) => setPreferredDate(e.target.value)}
-                    required
-                  />
-                </label>
-
-                <label className="form-group" htmlFor="visitor-name">
-                  <span>Your full name</span>
-                  <input
-                    id="visitor-name"
-                    type="text"
-                    placeholder="Ananya Sharma"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                  />
-                </label>
-
-                <label className="form-group" htmlFor="visitor-phone">
-                  <span>Phone number</span>
-                  <input
-                    id="visitor-phone"
-                    type="tel"
-                    placeholder="+91 98765 43210"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    required
-                  />
-                </label>
-
-                <label className="form-group" htmlFor="visit-notes">
-                  <span>Notes (optional)</span>
-                  <textarea
-                    id="visit-notes"
-                    rows="2"
-                    placeholder="Preferred visit time"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                  />
-                </label>
-
-                {formError && <p className="form-error">{formError}</p>}
-
-                <button type="submit" className="primary-btn" disabled={submitting}>
-                  {submitting ? 'Saving inquiry…' : 'Save visit inquiry'}
-                </button>
-              </form>
-            )}
           </div>
         </aside>
       </div>

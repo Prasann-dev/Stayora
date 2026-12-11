@@ -3,7 +3,6 @@ import {
   addShortlist,
   createOwnerPg,
   createPgReview,
-  createVisitInquiry,
   getPgById,
   listPgReviews,
   listPgs,
@@ -16,14 +15,12 @@ const router = Router();
 
 router.get('/pgs', listPgs);
 router.post('/pgs', requireOwner, createOwnerPg);
-router.get('/pgs/:id', getPgById);
+router.get('/pgs/:id', optionalAuth, getPgById);
 router.get('/pgs/:id/reviews', listPgReviews);
 router.post('/pgs/:id/reviews', optionalAuth, createPgReview);
 
 router.get('/shortlist', optionalAuth, listShortlist);
 router.post('/shortlist', optionalAuth, addShortlist);
 router.delete('/shortlist/:pgId', optionalAuth, removeShortlist);
-
-router.post('/inquiries', optionalAuth, createVisitInquiry);
 
 export default router;

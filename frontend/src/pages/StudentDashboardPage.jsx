@@ -3,7 +3,6 @@ import RoleGuardNotice from '../components/RoleGuardNotice.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStayora } from '../context/StayoraContext.jsx';
 import {
-  cancelStudentBooking,
   createStudentComplaint,
   fetchPgListings,
   fetchStudentDashboard,
@@ -25,7 +24,7 @@ export default function StudentDashboardPage() {
   const { user, token, authLoading } = useAuth();
   const { navigate, toggleSave } = useStayora();
 
-  const [tab, setTab] = useState('bookings');
+  const [tab, setTab] = useState('shortlist');
   const [data, setData] = useState(null);
   const [pgOptions, setPgOptions] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -82,28 +81,14 @@ export default function StudentDashboardPage() {
       <RoleGuardNotice
         requiredRole="student"
         title="Student sign-in required"
-        description="Sign in with a student account to view your PG booking requests, visit enquiries, shortlist, reviews, and complaints."
+        description="Sign in with a student account to view your PG shortlist, reviews, and complaints."
       />
     );
   }
 
-  const bookings = data?.bookings || [];
-  const inquiries = data?.inquiries || [];
   const shortlist = data?.shortlist || [];
   const reviews = data?.reviews || [];
   const complaints = data?.complaints || [];
-
-  async function handleCancelBooking(bookingId) {
-    setError('');
-    setNotice('');
-    try {
-      await cancelStudentBooking(token, bookingId);
-      setNotice('Booking request cancelled.');
-      await loadDashboard();
-    } catch (err) {
-      setError(err.message);
-    }
-  }
 
   async function handleSubmitComplaint(e) {
     e.preventDefault();
@@ -148,16 +133,12 @@ export default function StudentDashboardPage() {
 
       <div className="portal-stats-grid">
         <div className="portal-stat-card">
-          <span>Booking requests</span>
-          <strong>{bookings.length}</strong>
-        </div>
-        <div className="portal-stat-card">
-          <span>Visit enquiries</span>
-          <strong>{inquiries.length}</strong>
-        </div>
-        <div className="portal-stat-card">
           <span>Saved PGs</span>
           <strong>{shortlist.length}</strong>
+        </div>
+        <div className="portal-stat-card">
+          <span>My reviews</span>
+          <strong>{reviews.length}</strong>
         </div>
         <div className="portal-stat-card">
           <span>Complaints filed</span>
@@ -166,24 +147,6 @@ export default function StudentDashboardPage() {
       </div>
 
       <div className="portal-tabs" role="tablist" aria-label="Student dashboard sections">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'bookings'}
-          className={`portal-tab-btn ${tab === 'bookings' ? 'is-active' : ''}`}
-          onClick={() => setTab('bookings')}
-        >
-          Bookings ({bookings.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'enquiries'}
-          className={`portal-tab-btn ${tab === 'enquiries' ? 'is-active' : ''}`}
-          onClick={() => setTab('enquiries')}
-        >
-          Visit Enquiries ({inquiries.length})
-        </button>
         <button
           type="button"
           role="tab"
@@ -220,103 +183,6 @@ export default function StudentDashboardPage() {
       )}
       {notice && <p className="portal-banner-success">{notice}</p>}
       {loading && !data && <p className="portal-empty">Loading student records...</p>}
-
-      {data && tab === 'bookings' && (
-        <div className="portal-panel">
-          <h2>My PG Booking Requests</h2>
-          {bookings.length === 0 ? (
-            <p className="portal-empty">
-              You have not requested a booking yet. Open any PG listing to request a bed.
-            </p>
-          ) : (
-            <ul className="portal-list">
-              {bookings.map((booking) => (
-                <li key={booking._id} className="portal-list-item">
-                  <div className="portal-item-main">
-                    <div className="portal-item-title-row">
-                      <strong>{booking.pgId?.name || 'PG Listing'}</strong>
-                      <span className={`portal-badge ${statusBadgeClass(booking.status)}`}>
-                        {booking.status}
-                      </span>
-                    </div>
-                    <p>
-                      {booking.pgId?.locality || 'Bengaluru'} | {booking.roomType} room | Move-in:{' '}
-                      {booking.moveInDate} | Rent: {formatInr(booking.monthlyRent)}
-                    </p>
-                    <span className="portal-item-meta">
-                      Ref: {booking.referenceId}
-                      {booking.ownerNote ? ` | Owner note: ${booking.ownerNote}` : ''}
-                    </span>
-                  </div>
-                  <div className="portal-row-actions">
-                    {booking.pgId?._id && (
-                      <button
-                        type="button"
-                        className="portal-btn-outline"
-                        onClick={() => navigate(`/pg/${booking.pgId._id}`)}
-                      >
-                        View PG
-                      </button>
-                    )}
-                    {['pending', 'accepted'].includes(booking.status) && (
-                      <button
-                        type="button"
-                        className="portal-btn-danger"
-                        onClick={() => handleCancelBooking(booking._id)}
-                      >
-                        Cancel booking
-                      </button>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
-      {data && tab === 'enquiries' && (
-        <div className="portal-panel">
-          <h2>Visit Enquiries</h2>
-          {inquiries.length === 0 ? (
-            <p className="portal-empty">No visit enquiries submitted under your account yet.</p>
-          ) : (
-            <ul className="portal-list">
-              {inquiries.map((inq) => (
-                <li key={inq._id} className="portal-list-item">
-                  <div className="portal-item-main">
-                    <div className="portal-item-title-row">
-                      <strong>{inq.pgId?.name || 'PG Listing'}</strong>
-                      <span className={`portal-badge ${statusBadgeClass(inq.status)}`}>
-                        {inq.status}
-                      </span>
-                    </div>
-                    <p>
-                      {inq.pgId?.locality || 'Bengaluru'} | Preferred visit:{' '}
-                      {inq.preferredDate || 'Flexible'}
-                    </p>
-                    {inq.notes && <span className="portal-item-meta">Note: {inq.notes}</span>}
-                    {inq.ownerReply && (
-                      <span className="portal-item-meta">Owner reply: {inq.ownerReply}</span>
-                    )}
-                  </div>
-                  <div className="portal-row-actions">
-                    {inq.pgId?._id && (
-                      <button
-                        type="button"
-                        className="portal-btn-outline"
-                        onClick={() => navigate(`/pg/${inq.pgId._id}`)}
-                      >
-                        View PG
-                      </button>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
 
       {data && tab === 'shortlist' && (
         <div className="portal-panel">
