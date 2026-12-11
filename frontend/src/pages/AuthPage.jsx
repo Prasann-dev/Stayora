@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import authBackdrop from '../assets/room-studio.jpg';
+import stayoraLogo from '../assets/stayora-logo.png';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStayora } from '../context/StayoraContext.jsx';
 import './AuthPage.css';
@@ -188,17 +189,11 @@ export default function AuthPage() {
 
         <div className="auth-card">
           <div className="auth-card-brand">
-            <span className="auth-card-brand-icon" aria-hidden="true">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M4 10.5L12 4L20 10.5V20H14.5V14H9.5V20H4V10.5Z"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-            <span className="auth-card-brand-name">Stayora</span>
+            <img
+              src={stayoraLogo}
+              alt="Stayora — Find Your Perfect PG in Bengaluru"
+              className="auth-card-logo"
+            />
           </div>
 
           <div className="auth-card-head">

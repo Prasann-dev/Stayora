@@ -7,40 +7,76 @@ import './HomePage.css';
 
 const TRUST_CARDS = [
   {
-    title: 'Admin Verified Docs',
-    body: 'Every owner listing passes document and property detail checks before going live.',
+    title: 'Admin Verified Listings',
+    body: 'Every owner submission goes through property detail and document verification before going live.',
+    icon: 'shield',
   },
   {
-    title: 'Zero Brokerage',
-    body: 'Reach property owners directly by phone, WhatsApp, or scheduled visit enquiry.',
+    title: 'Neighborhood Insights',
+    body: 'Inspect nearby bus stops, Namma Metro stations, hospitals, groceries, restaurants, and colleges on an interactive map.',
+    icon: 'map',
   },
   {
-    title: 'Live Bed Counts',
-    body: 'Check Single, Two sharing, and Triple sharing rooms with updated availability.',
+    title: 'Compare & Budget Tools',
+    body: 'Compare up to 3 PGs side by side, estimate total monthly expenses, or use Stayora Match for ranked recommendations.',
+    icon: 'scale',
   },
   {
-    title: 'Resident Reviews',
-    body: 'Inspect honest star breakdowns and feedback posted by past and current tenants.',
+    title: 'Zero Brokerage & Direct Calls',
+    body: 'Read honest resident ratings and reach PG owners directly by phone or WhatsApp with zero middlemen.',
+    icon: 'phone',
   },
 ];
 
 const HOW_IT_WORKS_STEPS = [
   {
     step: '01',
-    title: 'Pick Area & Stay Type',
-    body: 'Select your Bengaluru locality and refine by Boys, Girls, Co-Living, sharing, or nearby distance.',
+    title: 'Search',
+    body: 'Pick your Bengaluru locality, filter by Boys, Girls, or Co-Living stays, or let Stayora Match rank PGs by your budget and distance.',
   },
   {
     step: '02',
-    title: 'Compare Rents & Map',
-    body: 'Review monthly rent, security deposit, included meals, and exact map coordinates.',
+    title: 'Compare',
+    body: 'Stack up to 3 shortlisted PGs side by side to review monthly rent, deposits, meals, neighborhood transit, and resident reviews.',
   },
   {
     step: '03',
-    title: 'Contact Owner Directly',
-    body: 'Compare PGs side by side, check total costs, and reach the PG owner directly by phone or WhatsApp.',
+    title: 'Connect',
+    body: 'Estimate your total monthly spend with the expense calculator and call or message the verified PG owner directly on WhatsApp.',
   },
 ];
+
+function TrustIcon({ kind }) {
+  if (kind === 'shield') {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 3L4 6.5V12C4 16.9 7.4 20.6 12 22C16.6 20.6 20 16.9 20 12V6.5L12 3Z" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
+        <path d="M8.8 12.2L11 14.4L15.4 10" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (kind === 'map') {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 21C12 21 18.5 15 18.5 9.8C18.5 6.2 15.6 3.3 12 3.3C8.4 3.3 5.5 6.2 5.5 9.8C5.5 15 12 21 12 21Z" stroke="currentColor" strokeWidth="1.75" />
+        <circle cx="12" cy="9.8" r="2.2" stroke="currentColor" strokeWidth="1.75" />
+      </svg>
+    );
+  }
+  if (kind === 'scale') {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 6H12M12 6H20M12 3V20M7 20H17" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+        <path d="M4 6L2 12H6L4 6ZM20 6L18 12H22L20 6Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M22 16.9V19.9C22 21 21.1 21.9 20 21.9C11.2 21.4 2.6 12.8 2.1 4C2.1 2.9 3 2 4.1 2H7.1C8 2 8.8 2.6 9 3.5L9.7 6.5C9.9 7.2 9.6 8 9 8.5L7.4 9.7C8.8 12.6 11.4 15.2 14.3 16.6L15.5 15C16 14.4 16.8 14.1 17.5 14.3L20.5 15C21.4 15.2 22 16 22 16.9Z" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export default function HomePage() {
   const { navigate } = useStayora();
@@ -96,10 +132,10 @@ export default function HomePage() {
               Bengaluru&apos;s #1 Student &amp; Working Professional Housing
             </span>
             <h1 className="hero-title">
-              Real PGs and hostels across Bengaluru&apos;s top areas
+              Find Your Perfect Stay in Bengaluru
             </h1>
             <p className="hero-subtitle">
-              Pick your locality, compare genuine monthly rents and room sharing, and check resident reviews before you visit.
+              Explore trusted PGs, compare prices, discover nearby localities, and find a place that feels like home.
             </p>
           </div>
         </div>
@@ -180,12 +216,15 @@ export default function HomePage() {
           <section className="showcase-section" aria-label="Why Stayora">
             <div className="section-title-accent">
               <h2>Why Stayora</h2>
-              <p>Built around verified owner records and direct student access.</p>
+              <p>Everything you need to evaluate Bengaluru PGs clearly before visiting.</p>
             </div>
 
             <div className="trust-grid">
               {TRUST_CARDS.map((item) => (
                 <div key={item.title} className="showcase-card">
+                  <span className="showcase-icon">
+                    <TrustIcon kind={item.icon} />
+                  </span>
                   <h3>{item.title}</h3>
                   <p>{item.body}</p>
                 </div>
@@ -196,13 +235,13 @@ export default function HomePage() {
           <section className="showcase-section" aria-label="How It Works">
             <div className="section-title-accent">
               <h2>How It Works</h2>
-              <p>Three straightforward steps from search to move-in.</p>
+              <p>Search, compare, and connect with PG owners in three clear steps.</p>
             </div>
 
             <div className="steps-grid">
               {HOW_IT_WORKS_STEPS.map((item) => (
                 <div key={item.step} className="showcase-card step-card">
-                  <span className="step-num">{item.step}</span>
+                  <span className="step-num">Step {item.step}</span>
                   <h3>{item.title}</h3>
                   <p>{item.body}</p>
                 </div>
@@ -210,107 +249,29 @@ export default function HomePage() {
             </div>
           </section>
 
-          <section className="owner-cta-banner" aria-label="List your PG">
-            <div className="owner-cta-copy">
-              <h2>Manage a PG or hostel property?</h2>
+          <section className="final-cta-banner" aria-label="Find Your Perfect PG">
+            <div className="final-cta-copy">
+              <span className="final-cta-pill">Bengaluru PG Directory</span>
+              <h2>Find Your Perfect PG</h2>
               <p>
-                Add room photos, sharing options, and verification documents to connect with students directly.
+                Browse verified paying guest stays across Hebbal, Indiranagar, Koramangala, Whitefield, and more with transparent rents and neighborhood insights.
               </p>
             </div>
-            <button
-              type="button"
-              className="empty-reset-btn"
-              onClick={() => navigate('/list')}
-            >
-              List your PG
-            </button>
-          </section>
-
-          <section className="home-footer-grid" aria-label="Quick directory links">
-            <div className="footer-col">
-              <h3>Popular Areas</h3>
-              <div className="footer-link-list">
-                {['Hebbal', 'Manyata Tech Park', 'Whitefield', 'Koramangala', 'Indiranagar'].map(
-                  (areaName) => (
-                    <button
-                      key={areaName}
-                      type="button"
-                      className="footer-dir-btn"
-                      onClick={() => openAreaPage(areaName)}
-                    >
-                      {areaName}
-                    </button>
-                  )
-                )}
-              </div>
-            </div>
-
-            <div className="footer-col">
-              <h3>Stay Options</h3>
-              <div className="footer-link-list">
-                <button
-                  type="button"
-                  className="footer-dir-btn"
-                  onClick={() => navigate('/stays?gender=Boys')}
-                >
-                  Boys PGs
-                </button>
-                <button
-                  type="button"
-                  className="footer-dir-btn"
-                  onClick={() => navigate('/stays?gender=Girls')}
-                >
-                  Girls PGs
-                </button>
-                <button
-                  type="button"
-                  className="footer-dir-btn"
-                  onClick={() => navigate('/stays?gender=Co-living')}
-                >
-                  Co-Living Spaces
-                </button>
-                <button
-                  type="button"
-                  className="footer-dir-btn"
-                  onClick={() => navigate('/stays')}
-                >
-                  All Bengaluru PGs
-                </button>
-                <button
-                  type="button"
-                  className="footer-dir-btn"
-                  onClick={() => navigate('/match')}
-                >
-                  Stayora Match
-                </button>
-              </div>
-            </div>
-
-            <div className="footer-col">
-              <h3>Portals &amp; Owners</h3>
-              <div className="footer-link-list">
-                <button
-                  type="button"
-                  className="footer-dir-btn"
-                  onClick={() => navigate('/auth')}
-                >
-                  Sign In / Register
-                </button>
-                <button
-                  type="button"
-                  className="footer-dir-btn"
-                  onClick={() => navigate('/student')}
-                >
-                  Student Dashboard
-                </button>
-                <button
-                  type="button"
-                  className="footer-dir-btn"
-                  onClick={() => navigate('/list')}
-                >
-                  List Your PG
-                </button>
-              </div>
+            <div className="final-cta-actions">
+              <button
+                type="button"
+                className="empty-reset-btn final-cta-btn"
+                onClick={() => navigate('/stays')}
+              >
+                Explore PGs
+              </button>
+              <button
+                type="button"
+                className="empty-secondary-btn"
+                onClick={() => navigate('/list')}
+              >
+                List your PG
+              </button>
             </div>
           </section>
         </div>

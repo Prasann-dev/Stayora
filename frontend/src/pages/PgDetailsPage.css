@@ -808,6 +808,16 @@
 }
 
 @media (max-width: 560px) {
+  .detail-card,
+  .price-highlight-card,
+  .owner-contact-card {
+    padding: var(--space-4);
+  }
+
+  .summary-actions {
+    flex-wrap: wrap;
+  }
+
   .gallery-main {
     height: auto;
     aspect-ratio: 16 / 10;

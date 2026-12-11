@@ -41,6 +41,9 @@ function parseCurrentRoute() {
   if (target === '/match') return { view: 'match', pgId: null };
   if (target === '/list') return { view: 'list', pgId: null };
   if (target === '/admin') return { view: 'admin', pgId: null };
+  if (target === '/about') return { view: 'about', pgId: null };
+  if (target === '/contact') return { view: 'contact', pgId: null };
+  if (target === '/privacy') return { view: 'privacy', pgId: null };
   if (target === '/stays') {
     return {
       view: 'city',

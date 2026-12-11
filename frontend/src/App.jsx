@@ -7,6 +7,7 @@ import CalculatorPage from './pages/CalculatorPage.jsx';
 import CityListingsPage from './pages/CityListingsPage.jsx';
 import ComparePage from './pages/ComparePage.jsx';
 import HomePage from './pages/HomePage.jsx';
+import InfoPage from './pages/InfoPage.jsx';
 import ListPgPage from './pages/ListPgPage.jsx';
 import MatchPage from './pages/MatchPage.jsx';
 import PgDetailsPage from './pages/PgDetailsPage.jsx';
@@ -51,6 +52,9 @@ function StayoraRouter() {
   }
   if (route.view === 'admin') {
     return <AdminPage />;
+  }
+  if (route.view === 'about' || route.view === 'contact' || route.view === 'privacy') {
+    return <InfoPage page={route.view} />;
   }
   return <HomePage />;
 }

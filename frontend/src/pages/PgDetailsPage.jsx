@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import NeighborhoodInsights from '../components/NeighborhoodInsights.jsx';
 import PgMap from '../components/PgMap.jsx';
+import PgRulesSection from '../components/PgRulesSection.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStayora } from '../context/StayoraContext.jsx';
 import {
@@ -521,6 +522,8 @@ export default function PgDetailsPage({ pgId }) {
             location={pg.location}
             token={token}
           />
+
+          <PgRulesSection pg={pg} />
 
           <section className="detail-card">
             <div className="reviews-header-row">

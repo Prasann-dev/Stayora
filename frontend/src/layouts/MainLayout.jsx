@@ -1,3 +1,4 @@
+import stayoraLogo from '../assets/stayora-logo.png';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStayora } from '../context/StayoraContext.jsx';
 import './MainLayout.css';
@@ -23,14 +24,7 @@ export default function MainLayout({ children }) {
             onClick={() => navigate('/')}
             aria-label="Stayora home"
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M3 10.5L12 3.5L21 10.5V20C21 20.55 20.55 21 20 21H14.5V14.5H9.5V21H4C3.45 21 3 20.55 3 20V10.5Z"
-                fill="currentColor"
-              />
-              <rect x="10.2" y="8" width="3.6" height="3.2" rx="0.6" fill="#FFFFFF" />
-            </svg>
-            <span className="brand-wordmark">Stayora</span>
+            <img src={stayoraLogo} alt="Stayora — Find Your Perfect PG in Bengaluru" className="brand-logo-img" />
           </button>
 
           <nav className="header-nav" aria-label="Primary navigation">
@@ -185,26 +179,91 @@ export default function MainLayout({ children }) {
       )}
 
       <footer className="site-footer">
-        <div className="container footer-inner">
-          <div>
-            <p className="footer-brand">Stayora</p>
+        <div className="container footer-grid">
+          <div className="footer-brand-col">
+            <span className="footer-logo-badge">
+              <img src={stayoraLogo} alt="Stayora" className="footer-logo-img" />
+            </span>
             <p className="footer-note">
-              Paying guest homes across Bengaluru, stored in MongoDB with owner submissions and open map data.
+              Verified paying guest homes across Bengaluru with transparent rents, direct owner contact, and OpenStreetMap neighborhood insights.
             </p>
           </div>
-          <div className="footer-meta">
-            <span>
-              Location maps via{' '}
-              <a
-                href="https://maps.google.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="footer-link"
+
+          <div className="footer-col">
+            <h3>Explore</h3>
+            <div className="footer-link-list">
+              <button type="button" className="footer-nav-btn" onClick={() => navigate('/stays')}>
+                Explore PGs
+              </button>
+              <button type="button" className="footer-nav-btn" onClick={() => navigate('/compare')}>
+                Compare PGs
+              </button>
+              <button
+                type="button"
+                className="footer-nav-btn"
+                onClick={() => navigate('/calculator')}
               >
-                Google Maps
-              </a>
-            </span>
+                Expense Calculator
+              </button>
+              <button type="button" className="footer-nav-btn" onClick={() => navigate('/match')}>
+                Stayora Match
+              </button>
+            </div>
           </div>
+
+          <div className="footer-col">
+            <h3>Bengaluru Areas</h3>
+            <div className="footer-link-list">
+              {['Hebbal', 'Indiranagar', 'Koramangala', 'Whitefield', 'Manyata Tech Park'].map(
+                (areaName) => (
+                  <button
+                    key={areaName}
+                    type="button"
+                    className="footer-nav-btn"
+                    onClick={() => navigate(`/area/${encodeURIComponent(areaName)}`)}
+                  >
+                    {areaName}
+                  </button>
+                )
+              )}
+            </div>
+          </div>
+
+          <div className="footer-col">
+            <h3>Stayora &amp; Legal</h3>
+            <div className="footer-link-list">
+              <button type="button" className="footer-nav-btn" onClick={() => navigate('/about')}>
+                About
+              </button>
+              <button type="button" className="footer-nav-btn" onClick={() => navigate('/contact')}>
+                Contact
+              </button>
+              <button type="button" className="footer-nav-btn" onClick={() => navigate('/privacy')}>
+                Privacy Policy
+              </button>
+              <button type="button" className="footer-nav-btn" onClick={() => navigate('/list')}>
+                List your PG
+              </button>
+              <button type="button" className="footer-nav-btn" onClick={() => navigate('/auth')}>
+                Sign in
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="container footer-bottom-bar">
+          <span>&copy; {new Date().getFullYear()} Stayora Bengaluru</span>
+          <span>
+            Map data via OpenStreetMap (ODbL) &amp;{' '}
+            <a
+              href="https://maps.google.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer-link"
+            >
+              Google Maps
+            </a>
+          </span>
         </div>
       </footer>
     </div>

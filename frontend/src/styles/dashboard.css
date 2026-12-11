@@ -576,6 +576,17 @@
 }
 
 @media (max-width: 600px) {
+  .portal-panel {
+    padding: var(--space-4);
+  }
+
+  .portal-inline-input,
+  .portal-inline-select,
+  .portal-row-actions {
+    min-width: 0;
+    width: 100%;
+  }
+
   .portal-stats-grid,
   .portal-form-grid,
   .portal-form-grid--two,

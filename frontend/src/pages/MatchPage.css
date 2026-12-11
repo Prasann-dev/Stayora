@@ -416,7 +416,11 @@
 @media (max-width: 720px) {
   .match-inputs-grid,
   .match-card {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .match-form-card {
+    padding: var(--space-4);
   }
 
   .match-card-media {

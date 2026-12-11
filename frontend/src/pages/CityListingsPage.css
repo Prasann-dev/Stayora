@@ -60,7 +60,8 @@
 }
 
 .city-switcher-select {
-  min-width: 220px;
+  min-width: 0;
+  width: min(240px, 100%);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-pill);
   border: 1px solid var(--color-border-strong);
@@ -247,5 +248,10 @@
 @media (max-width: 640px) {
   .city-refine-card {
     grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-4);
+  }
+
+  .city-page-controls {
+    width: 100%;
   }
 }
