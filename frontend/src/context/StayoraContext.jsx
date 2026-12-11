@@ -8,15 +8,17 @@ import { useAuth } from './AuthContext.jsx';
 
 const StayoraContext = createContext(null);
 const STORAGE_KEY = 'stayora_saved_pg_ids';
+const COMPARE_STORAGE_KEY = 'stayora_compare_pg_ids';
+const MAX_COMPARE_PGS = 3;
 const OBJECT_ID_REGEX = /^[a-f0-9]{24}$/i;
 
-function readLocalShortlist() {
+function readLocalIds(key, limit = Infinity) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed)
-      ? parsed.filter((id) => typeof id === 'string' && OBJECT_ID_REGEX.test(id))
-      : [];
+    if (!Array.isArray(parsed)) return [];
+    const valid = parsed.filter((id) => typeof id === 'string' && OBJECT_ID_REGEX.test(id));
+    return Number.isFinite(limit) ? valid.slice(0, limit) : valid;
   } catch {
     return [];
   }
@@ -33,13 +35,28 @@ function parseCurrentRoute() {
   if (target === '/student') return { view: 'student', pgId: null };
   if (target === '/owner') return { view: 'owner', pgId: null };
   if (target === '/saved') return { view: 'saved', pgId: null };
+  if (target === '/compare') return { view: 'compare', pgId: null };
+  if (target === '/calculator') {
+    return { view: 'calculator', pgId: params.get('pgId') || null };
+  }
+  if (target === '/match') return { view: 'match', pgId: null };
   if (target === '/list') return { view: 'list', pgId: null };
   if (target === '/admin') return { view: 'admin', pgId: null };
   if (target === '/stays') {
     return {
       view: 'city',
       pgId: null,
-      city: 'All Cities',
+      city: 'Bengaluru',
+      area: params.get('area') || 'All Areas',
+      genderType: params.get('gender') || 'all',
+    };
+  }
+  if (target.startsWith('/area/')) {
+    return {
+      view: 'city',
+      pgId: null,
+      city: 'Bengaluru',
+      area: decodeURIComponent(target.slice(6)) || 'All Areas',
       genderType: params.get('gender') || 'all',
     };
   }
@@ -47,7 +64,8 @@ function parseCurrentRoute() {
     return {
       view: 'city',
       pgId: null,
-      city: decodeURIComponent(target.slice(6)) || 'All Cities',
+      city: 'Bengaluru',
+      area: params.get('area') || 'All Areas',
       genderType: params.get('gender') || 'all',
     };
   }
@@ -60,7 +78,11 @@ function parseCurrentRoute() {
 export function StayoraProvider({ children }) {
   const { token } = useAuth();
   const [route, setRoute] = useState(parseCurrentRoute);
-  const [savedIds, setSavedIds] = useState(readLocalShortlist);
+  const [savedIds, setSavedIds] = useState(() => readLocalIds(STORAGE_KEY));
+  const [compareIds, setCompareIds] = useState(() =>
+    readLocalIds(COMPARE_STORAGE_KEY, MAX_COMPARE_PGS)
+  );
+  const [compareNotice, setCompareNotice] = useState('');
 
   useEffect(() => {
     const onRouteChange = () => setRoute(parseCurrentRoute());
@@ -98,6 +120,20 @@ export function StayoraProvider({ children }) {
     }
   }, [savedIds]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(compareIds));
+    } catch {
+      // Ignore storage quota errors in restricted browsing contexts.
+    }
+  }, [compareIds]);
+
+  useEffect(() => {
+    if (!compareNotice) return undefined;
+    const timer = setTimeout(() => setCompareNotice(''), 3500);
+    return () => clearTimeout(timer);
+  }, [compareNotice]);
+
   const navigate = (path) => {
     if (window.location.pathname !== '/') {
       window.history.replaceState(null, '', '/');
@@ -126,9 +162,49 @@ export function StayoraProvider({ children }) {
 
   const isSaved = (pgId) => savedIds.includes(pgId);
 
+  const toggleCompare = (pgId) => {
+    if (!pgId || !OBJECT_ID_REGEX.test(pgId)) return;
+    setCompareIds((prev) => {
+      if (prev.includes(pgId)) {
+        setCompareNotice('');
+        return prev.filter((item) => item !== pgId);
+      }
+      if (prev.length >= MAX_COMPARE_PGS) {
+        setCompareNotice(`You can compare up to ${MAX_COMPARE_PGS} PG listings at a time.`);
+        return prev;
+      }
+      setCompareNotice('');
+      return [...prev, pgId];
+    });
+  };
+
+  const removeCompare = (pgId) => {
+    setCompareNotice('');
+    setCompareIds((prev) => prev.filter((item) => item !== pgId));
+  };
+
+  const clearCompare = () => {
+    setCompareNotice('');
+    setCompareIds([]);
+  };
+
+  const isCompared = (pgId) => compareIds.includes(pgId);
+
   return (
     <StayoraContext.Provider
-      value={{ route, navigate, savedIds, toggleSave, isSaved }}
+      value={{
+        route,
+        navigate,
+        savedIds,
+        toggleSave,
+        isSaved,
+        compareIds,
+        compareNotice,
+        toggleCompare,
+        removeCompare,
+        clearCompare,
+        isCompared,
+      }}
     >
       {children}
     </StayoraContext.Provider>

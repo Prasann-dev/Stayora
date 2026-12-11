@@ -85,6 +85,7 @@ export async function fetchPgListings(filters = {}, signal) {
     items: json.data || [],
     categoryCounts: json.categoryCounts || { Boys: 0, Girls: 0, 'Co-living': 0 },
     cityCounts: json.cityCounts || {},
+    areaCounts: json.areaCounts || {},
   };
 }
 

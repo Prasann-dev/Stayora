@@ -10,12 +10,13 @@ const VERIFICATION_LABELS = {
 };
 
 export default function PgCard({ pg, isFocused = false, onFocusMap = null }) {
-  const { navigate, toggleSave, isSaved } = useStayora();
+  const { navigate, toggleSave, isSaved, toggleCompare, isCompared } = useStayora();
   const [photoIndex, setPhotoIndex] = useState(0);
   const [failedUrls, setFailedUrls] = useState({});
 
   const pgId = pg._id;
   const saved = isSaved(pgId);
+  const compared = isCompared(pgId);
   const photos = pg.photos || [];
   const activePhoto = photos[photoIndex];
   const photoUrl = resolveImageUrl(activePhoto?.url);
@@ -205,6 +206,20 @@ export default function PgCard({ pg, isFocused = false, onFocusMap = null }) {
               onClick={() => navigate(`/pg/${pgId}`)}
             >
               View details
+            </button>
+
+            <button
+              type="button"
+              className={`pg-compare-btn ${compared ? 'is-selected' : ''}`}
+              onClick={() => toggleCompare(pgId)}
+              aria-pressed={compared}
+              aria-label={
+                compared
+                  ? `Remove ${pg.name} from comparison`
+                  : `Add ${pg.name} to comparison`
+              }
+            >
+              {compared ? 'Compared ✓' : 'Compare'}
             </button>
 
             {onFocusMap && hasCoords && (

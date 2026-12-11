@@ -1,14 +1,14 @@
-import { STAYORA_CITIES } from '../utils/bengaluruAreas.js';
+import { BENGALURU_LOCALITIES } from '../utils/bengaluruAreas.js';
 import './SearchBar.css';
 
 export default function SearchBar({ filters, loading, onChange, onBatchChange }) {
-  function handleCityInputChange(e) {
+  function handleAreaInputChange(e) {
     const raw = e.target.value;
-    const nextCity = raw.trim() ? raw : 'All Cities';
+    const nextArea = raw.trim() ? raw : 'All Areas';
     if (onBatchChange) {
-      onBatchChange({ city: nextCity, area: 'All Areas' });
+      onBatchChange({ city: 'Bengaluru', area: nextArea });
     } else {
-      onChange('city', nextCity);
+      onChange('area', nextArea);
     }
   }
 
@@ -17,35 +17,35 @@ export default function SearchBar({ filters, loading, onChange, onBatchChange })
       className="search-bar"
       onSubmit={(e) => e.preventDefault()}
       role="search"
-      aria-label="Search PG residences across cities"
+      aria-label="Search PG residences across Bengaluru"
     >
-      <label className="search-field" htmlFor="pg-city-input">
-        <span className="field-label">Search city</span>
+      <label className="search-field" htmlFor="pg-area-input">
+        <span className="field-label">Bengaluru locality</span>
         <input
-          id="pg-city-input"
+          id="pg-area-input"
           type="search"
-          list="stayora-city-options"
-          value={filters.city === 'All Cities' ? '' : filters.city}
-          onChange={handleCityInputChange}
-          placeholder="Search city (Bengaluru, Delhi, Mumbai…)"
+          list="stayora-area-options"
+          value={filters.area === 'All Areas' || filters.area === 'All Bengaluru' ? '' : filters.area}
+          onChange={handleAreaInputChange}
+          placeholder="Hebbal, Nagawara, Whitefield…"
           className="field-input"
         />
-        <datalist id="stayora-city-options">
-          <option value="All Cities" />
-          {STAYORA_CITIES.map((city) => (
-            <option key={city.name} value={city.name} />
+        <datalist id="stayora-area-options">
+          <option value="All Areas" />
+          {BENGALURU_LOCALITIES.map((area) => (
+            <option key={area.name} value={area.name} />
           ))}
         </datalist>
       </label>
 
       <label className="search-field search-field-wide" htmlFor="pg-search-input">
-        <span className="field-label">Neighborhood or PG name</span>
+        <span className="field-label">Street or PG name</span>
         <input
           id="pg-search-input"
           type="search"
           value={filters.q}
           onChange={(e) => onChange('q', e.target.value)}
-          placeholder="Indiranagar, Koramangala, Whitefield, or PG name"
+          placeholder="Manyata Tech Park, Koramangala, or PG name"
           className="field-input"
         />
       </label>

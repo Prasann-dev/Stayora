@@ -122,8 +122,12 @@ export async function listPgs(req, res) {
     const categoryScopeFilter = cityMatchFilter
       ? { ...publishedFilter, ...cityMatchFilter }
       : publishedFilter;
+    const areaScopeFilter = {
+      ...publishedFilter,
+      $or: [{ city: /^bengaluru$/i }, { city: /^bangalore$/i }],
+    };
 
-    const [rawListings, countsAgg, cityCountsAgg] = await Promise.all([
+    const [rawListings, countsAgg, cityCountsAgg, areaCountsAgg] = await Promise.all([
       PgListing.find(filter).sort(sortSpec).limit(150).lean(),
       PgListing.aggregate([
         { $match: categoryScopeFilter },
@@ -132,6 +136,10 @@ export async function listPgs(req, res) {
       PgListing.aggregate([
         { $match: publishedFilter },
         { $group: { _id: '$city', count: { $sum: 1 } } },
+      ]),
+      PgListing.aggregate([
+        { $match: areaScopeFilter },
+        { $group: { _id: '$locality', count: { $sum: 1 } } },
       ]),
     ]);
 
@@ -169,7 +177,14 @@ export async function listPgs(req, res) {
       }
     }
 
-    return res.json({ count: listings.length, categoryCounts, cityCounts, data: listings });
+    const areaCounts = {};
+    for (const row of areaCountsAgg) {
+      if (row._id) {
+        areaCounts[row._id] = row.count;
+      }
+    }
+
+    return res.json({ count: listings.length, categoryCounts, cityCounts, areaCounts, data: listings });
   } catch (err) {
     console.error('Failed to list PGs:', err);
     return res.status(500).json({ error: 'Unable to load PG listings from MongoDB.' });

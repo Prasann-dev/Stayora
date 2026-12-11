@@ -314,6 +314,30 @@
   border-color: var(--color-sage);
 }
 
+.pg-compare-btn {
+  padding: 0.55rem 0.95rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink-secondary);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.pg-compare-btn:hover {
+  background-color: var(--color-blush-soft);
+  border-color: var(--color-rose-cta);
+  color: var(--color-blush-ink);
+}
+
+.pg-compare-btn.is-selected {
+  background-color: var(--color-blush-soft);
+  border-color: var(--color-rose-cta);
+  color: var(--color-blush-ink);
+  font-weight: 700;
+}
+
 .pg-phone-link {
   font-size: var(--text-xs);
   font-weight: 600;

@@ -3,7 +3,14 @@ import { useStayora } from '../context/StayoraContext.jsx';
 import './MainLayout.css';
 
 export default function MainLayout({ children }) {
-  const { route, navigate, savedIds } = useStayora();
+  const {
+    route,
+    navigate,
+    savedIds,
+    compareIds,
+    compareNotice,
+    clearCompare,
+  } = useStayora();
   const { user, logout } = useAuth();
 
   return (
@@ -49,6 +56,35 @@ export default function MainLayout({ children }) {
                 )}
               </button>
             )}
+
+            <button
+              type="button"
+              className={`nav-item ${route.view === 'compare' ? 'is-active' : ''}`}
+              onClick={() => navigate('/compare')}
+            >
+              Compare
+              {compareIds.length > 0 && (
+                <span className="nav-count" aria-label={`${compareIds.length} selected to compare`}>
+                  {compareIds.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              className={`nav-item ${route.view === 'calculator' ? 'is-active' : ''}`}
+              onClick={() => navigate('/calculator')}
+            >
+              Calculator
+            </button>
+
+            <button
+              type="button"
+              className={`nav-item ${route.view === 'match' ? 'is-active' : ''}`}
+              onClick={() => navigate('/match')}
+            >
+              Stayora Match
+            </button>
 
             {user?.role === 'student' && (
               <button
@@ -125,6 +161,38 @@ export default function MainLayout({ children }) {
       </header>
 
       <main className="layout-main">{children}</main>
+
+      {(compareIds.length > 0 || compareNotice) && route.view !== 'compare' && (
+        <aside className="compare-tray" aria-label="PG comparison selection">
+          <div className="container compare-tray-inner">
+            <div className="compare-tray-info">
+              <strong>{compareIds.length} / 3 PGs selected</strong>
+              <span>
+                {compareNotice ||
+                  (compareIds.length === 1
+                    ? 'Select up to 2 more PGs to compare side by side.'
+                    : 'Ready to compare rent, deposit, food, amenities, distance & ratings.')}
+              </span>
+            </div>
+            <div className="compare-tray-actions">
+              <button
+                type="button"
+                className="compare-tray-clear"
+                onClick={clearCompare}
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                className="compare-tray-cta"
+                onClick={() => navigate('/compare')}
+              >
+                Compare ({compareIds.length})
+              </button>
+            </div>
+          </div>
+        </aside>
+      )}
 
       <footer className="site-footer">
         <div className="container footer-inner">

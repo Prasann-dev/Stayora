@@ -140,7 +140,28 @@ const AREA_DATA = [
     lat: 13.0358,
     lng: 77.597,
     pin: '560024',
-    streets: ['Kempapura Main Road', 'Manyata Tech Park Road', 'Bhuvaneshwari Nagar', 'Dasarahalli Main Road', 'Veerannapalya Ring Road', 'Coffee Board Layout'],
+    streets: ['Kempapura Main Road', 'Hebbal Ring Road', 'Bhuvaneshwari Nagar', 'Dasarahalli Main Road', 'Bellary Road Service Rd', 'Coffee Board Layout'],
+  },
+  {
+    locality: 'Nagawara',
+    lat: 13.0446,
+    lng: 77.621,
+    pin: '560045',
+    streets: ['Outer Ring Road, Nagawara', 'Veerannapalya Main Road', 'Nagawara Junction', 'Karle Town Access Road', 'Lumbini Gardens Road', 'Arabic College Post'],
+  },
+  {
+    locality: 'HBR Layout',
+    lat: 13.0332,
+    lng: 77.6305,
+    pin: '560043',
+    streets: ['1st Stage 4th Block, HBR Layout', '5th Block Outer Ring Road', 'Kalyan Nagar 80ft Road', '3rd Block 1st Cross', 'Hennur Cross Access Rd', '2nd Block Main Road'],
+  },
+  {
+    locality: 'Manyata Tech Park',
+    lat: 13.0457,
+    lng: 77.6199,
+    pin: '560045',
+    streets: ['Manyata Tech Park Back Gate', 'Racenahalli Main Road', 'Thanisandra Main Road', 'Gate 5 Tech Park Approach', 'MS Ramaiah North City', 'Master Plan Rd, Racenahalli'],
   },
 ];
 

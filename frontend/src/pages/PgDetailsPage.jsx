@@ -731,6 +731,13 @@ export default function PgDetailsPage({ pgId }) {
                 {pg.availableBeds ?? 0} of {pg.totalBeds} beds available
               </span>
             )}
+            <button
+              type="button"
+              className="calc-total-btn"
+              onClick={() => navigate(`/calculator?pgId=${encodeURIComponent(pg._id)}`)}
+            >
+              Calculate Total Cost
+            </button>
           </div>
 
           <div className="booking-card">

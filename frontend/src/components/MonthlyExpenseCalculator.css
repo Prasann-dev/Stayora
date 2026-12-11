@@ -1,0 +1,134 @@
+/* Hallmark · built: Stayora · scope: app · theme: custom */
+
+.expense-calc-card {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.expense-calc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.expense-calc-subtitle {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-ink-secondary);
+}
+
+.expense-calc-reset {
+  padding: 0.42rem 0.85rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.expense-calc-reset:hover {
+  background-color: var(--color-surface-muted);
+  color: var(--color-navy);
+}
+
+.expense-calc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.expense-calc-field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.expense-calc-field span {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-ink-secondary);
+}
+
+.expense-calc-field input {
+  width: 100%;
+  padding: 0.58rem 0.78rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-bg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.expense-calc-field input:focus {
+  outline: 2px solid var(--color-rose-cta);
+  outline-offset: 1px;
+  border-color: var(--color-rose-cta);
+}
+
+.expense-calc-results {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.expense-result-box {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface-muted);
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+}
+
+.expense-result-box.is-primary {
+  background-color: var(--color-blush-soft);
+  border-color: var(--color-rose-cta);
+}
+
+.expense-result-box.is-mint {
+  background-color: var(--color-mint-soft);
+  border-color: var(--color-mint-border);
+}
+
+.expense-result-label {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-ink-secondary);
+}
+
+.expense-result-value {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--color-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.expense-result-box.is-primary .expense-result-value {
+  color: var(--color-blush-ink);
+}
+
+.expense-result-box.is-mint .expense-result-value {
+  color: var(--color-mint-ink);
+}
+
+.expense-result-note {
+  font-size: 0.72rem;
+  color: var(--color-ink-muted);
+  line-height: 1.35;
+}
+
+@media (max-width: 720px) {
+  .expense-calc-grid,
+  .expense-calc-results {
+    grid-template-columns: 1fr;
+  }
+}

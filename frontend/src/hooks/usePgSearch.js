@@ -3,7 +3,7 @@ import { fetchPgListings } from '../services/pgService.js';
 
 const DEFAULT_FILTERS = {
   q: '',
-  city: 'All Cities',
+  city: 'Bengaluru',
   area: 'All Areas',
   sourceType: 'all',
   genderType: 'all',
@@ -25,13 +25,13 @@ export function usePgSearch(initialOverrides = {}) {
     'Co-living': 0,
   });
   const [cityCounts, setCityCounts] = useState({});
+  const [areaCounts, setAreaCounts] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const abortRef = useRef(null);
 
   const hasActiveFilter = Boolean(
     filters.q.trim() ||
-      filters.city !== 'All Cities' ||
       (filters.area !== 'All Areas' && filters.area !== 'All Bengaluru') ||
       filters.sourceType !== 'all' ||
       filters.genderType !== 'all' ||
@@ -52,6 +52,7 @@ export function usePgSearch(initialOverrides = {}) {
       setListings(result.items);
       setCategoryCounts(result.categoryCounts);
       setCityCounts(result.cityCounts || {});
+      setAreaCounts(result.areaCounts || {});
     } catch (err) {
       if (err.name === 'AbortError') return;
       setListings([]);
@@ -89,6 +90,7 @@ export function usePgSearch(initialOverrides = {}) {
     listings,
     categoryCounts,
     cityCounts,
+    areaCounts,
     hasActiveFilter,
     loading,
     error,

@@ -60,12 +60,13 @@
 }
 
 .city-switcher-select {
+  min-width: 220px;
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-pill);
   border: 1px solid var(--color-border-strong);
   background-color: var(--color-surface);
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-navy);
 }
 

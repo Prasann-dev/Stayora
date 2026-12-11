@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import heroPalaceImg from '../assets/hero-palace.jpg';
 import { useStayora } from '../context/StayoraContext.jsx';
 import { fetchPgListings } from '../services/pgService.js';
-import { STAYORA_CITIES } from '../utils/bengaluruAreas.js';
+import { BENGALURU_LOCALITIES } from '../utils/bengaluruAreas.js';
 import './HomePage.css';
 
 const TRUST_CARDS = [
@@ -27,8 +27,8 @@ const TRUST_CARDS = [
 const HOW_IT_WORKS_STEPS = [
   {
     step: '01',
-    title: 'Pick City & Stay Type',
-    body: 'Select your city hub and refine by Boys, Girls, Co-Living, sharing, or nearby distance.',
+    title: 'Pick Area & Stay Type',
+    body: 'Select your Bengaluru locality and refine by Boys, Girls, Co-Living, sharing, or nearby distance.',
   },
   {
     step: '02',
@@ -44,14 +44,14 @@ const HOW_IT_WORKS_STEPS = [
 
 export default function HomePage() {
   const { navigate } = useStayora();
-  const [cityCounts, setCityCounts] = useState({});
-  const [cityFilterText, setCityFilterText] = useState('');
+  const [areaCounts, setAreaCounts] = useState({});
+  const [areaFilterText, setAreaFilterText] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchPgListings({}, controller.signal)
+    fetchPgListings({ city: 'Bengaluru' }, controller.signal)
       .then((res) => {
-        setCityCounts(res.cityCounts || {});
+        setAreaCounts(res.areaCounts || {});
       })
       .catch(() => {
         // Keep counts empty cleanly if backend is offline
@@ -59,14 +59,14 @@ export default function HomePage() {
     return () => controller.abort();
   }, []);
 
-  const visibleCities = STAYORA_CITIES.filter((c) => {
-    const query = cityFilterText.trim().toLowerCase();
+  const visibleAreas = BENGALURU_LOCALITIES.filter((area) => {
+    const query = areaFilterText.trim().toLowerCase();
     if (!query) return true;
-    return c.name.toLowerCase().includes(query) || c.tagline.toLowerCase().includes(query);
+    return area.name.toLowerCase().includes(query) || area.tagline.toLowerCase().includes(query);
   });
 
-  function openCityPage(cityName) {
-    navigate(`/city/${encodeURIComponent(cityName)}`);
+  function openAreaPage(areaName) {
+    navigate(`/area/${encodeURIComponent(areaName)}`);
   }
 
   return (
@@ -93,13 +93,13 @@ export default function HomePage() {
         <div className="container hero-inner">
           <div className="hero-header">
             <span className="hero-badge">
-              India&apos;s #1 Student &amp; Working Professional Housing
+              Bengaluru&apos;s #1 Student &amp; Working Professional Housing
             </span>
             <h1 className="hero-title">
-              Real PGs and hostels across India&apos;s top cities
+              Real PGs and hostels across Bengaluru&apos;s top areas
             </h1>
             <p className="hero-subtitle">
-              Pick your city, compare genuine monthly rents and room sharing, and check resident reviews before you visit.
+              Pick your locality, compare genuine monthly rents and room sharing, and check resident reviews before you visit.
             </p>
           </div>
         </div>
@@ -121,16 +121,16 @@ export default function HomePage() {
         </svg>
       </section>
 
-      <section className="listings-section container" aria-label="Browse Stayora cities">
+      <section className="listings-section container" aria-label="Browse Bengaluru localities">
         <div className="cities-section">
           <div className="cities-head">
             <div className="section-title-accent">
-              <h2>Cities We Call Home</h2>
-              <p>Student hostels and working-professional stays across major hubs.</p>
+              <h2>Bengaluru Localities We Cover</h2>
+              <p>Student hostels and working-professional stays across Bengaluru&apos;s top hubs.</p>
             </div>
 
             <label className="cities-search-box" htmlFor="cities-quick-search">
-              <span className="sr-only">Search city</span>
+              <span className="sr-only">Search Bengaluru area</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.75" />
                 <path d="M20 20L16.5 16.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
@@ -138,35 +138,35 @@ export default function HomePage() {
               <input
                 id="cities-quick-search"
                 type="search"
-                value={cityFilterText}
-                onChange={(e) => setCityFilterText(e.target.value)}
-                placeholder="Search city..."
+                value={areaFilterText}
+                onChange={(e) => setAreaFilterText(e.target.value)}
+                placeholder="Search Bengaluru area..."
               />
             </label>
           </div>
 
-          {visibleCities.length === 0 ? (
-            <p className="cities-empty">No listed cities match &quot;{cityFilterText}&quot;.</p>
+          {visibleAreas.length === 0 ? (
+            <p className="cities-empty">No listed Bengaluru areas match &quot;{areaFilterText}&quot;.</p>
           ) : (
             <div className="cities-grid">
-              {visibleCities.map((city) => {
-                const count = cityCounts[city.name] || 0;
+              {visibleAreas.map((area) => {
+                const count = areaCounts[area.name] || 0;
                 return (
                   <button
-                    key={city.name}
+                    key={area.name}
                     type="button"
                     className="city-card"
-                    onClick={() => openCityPage(city.name)}
+                    onClick={() => openAreaPage(area.name)}
                   >
-                    <img src={city.image} alt={city.name} className="city-card-bg" />
+                    <img src={area.image} alt={`${area.name}, Bengaluru`} className="city-card-bg" />
                     <div className="city-card-scrim" aria-hidden="true" />
                     <div className="city-card-content">
                       <span className={`city-count-pill ${count > 0 ? 'has-count' : ''}`}>
                         {count > 0 ? `${count} ${count === 1 ? 'PG' : 'PGs'}` : 'Explore'}
                       </span>
                       <div className="city-card-text">
-                        <h3>{city.name}</h3>
-                        <p className="city-tagline">{city.tagline}</p>
+                        <h3>{area.name}</h3>
+                        <p className="city-tagline">{area.tagline}</p>
                       </div>
                     </div>
                   </button>
@@ -228,18 +228,20 @@ export default function HomePage() {
 
           <section className="home-footer-grid" aria-label="Quick directory links">
             <div className="footer-col">
-              <h3>Popular Cities</h3>
+              <h3>Popular Areas</h3>
               <div className="footer-link-list">
-                {['Bengaluru', 'Delhi', 'Mumbai', 'Pune', 'Hyderabad'].map((cityName) => (
-                  <button
-                    key={cityName}
-                    type="button"
-                    className="footer-dir-btn"
-                    onClick={() => openCityPage(cityName)}
-                  >
-                    {cityName}
-                  </button>
-                ))}
+                {['Hebbal', 'Manyata Tech Park', 'Whitefield', 'Koramangala', 'Indiranagar'].map(
+                  (areaName) => (
+                    <button
+                      key={areaName}
+                      type="button"
+                      className="footer-dir-btn"
+                      onClick={() => openAreaPage(areaName)}
+                    >
+                      {areaName}
+                    </button>
+                  )
+                )}
               </div>
             </div>
 
@@ -272,7 +274,14 @@ export default function HomePage() {
                   className="footer-dir-btn"
                   onClick={() => navigate('/stays')}
                 >
-                  All Hostels &amp; PGs
+                  All Bengaluru PGs
+                </button>
+                <button
+                  type="button"
+                  className="footer-dir-btn"
+                  onClick={() => navigate('/match')}
+                >
+                  Stayora Match
                 </button>
               </div>
             </div>

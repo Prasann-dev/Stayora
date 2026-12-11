@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import PgCard from '../components/PgCard.jsx';
 import { useStayora } from '../context/StayoraContext.jsx';
 import { usePgSearch } from '../hooks/usePgSearch.js';
-import { getAreasForCity, STAYORA_CITIES } from '../utils/bengaluruAreas.js';
+import { getAreasForCity } from '../utils/bengaluruAreas.js';
 import './CityListingsPage.css';
 
 const GENDER_OPTIONS = [
@@ -19,7 +19,10 @@ const SHARING_OPTIONS = [
   { label: 'Triple sharing', value: 'Triple' },
 ];
 
-export default function CityListingsPage({ city = 'All Cities', initialGender = 'all' }) {
+export default function CityListingsPage({
+  initialArea = 'All Areas',
+  initialGender = 'all',
+}) {
   const { navigate } = useStayora();
   const {
     filters,
@@ -30,7 +33,8 @@ export default function CityListingsPage({ city = 'All Cities', initialGender = 
     updateFilters,
     reload,
   } = usePgSearch({
-    city: city || 'All Cities',
+    city: 'Bengaluru',
+    area: initialArea || 'All Areas',
     genderType: initialGender || 'all',
   });
 
@@ -39,24 +43,17 @@ export default function CityListingsPage({ city = 'All Cities', initialGender = 
 
   useEffect(() => {
     updateFilters({
-      city: city || 'All Cities',
-      area: 'All Areas',
+      city: 'Bengaluru',
+      area: initialArea || 'All Areas',
       genderType: initialGender || 'all',
     });
-  }, [city, initialGender, updateFilters]);
+  }, [initialArea, initialGender, updateFilters]);
 
-  const availableAreas = getAreasForCity(filters.city);
+  const availableAreas = getAreasForCity('Bengaluru');
   const hasLiveLocation =
     typeof filters.nearLat === 'number' && typeof filters.nearLng === 'number';
-
-  function handleCitySwitch(nextCity) {
-    setLocationError('');
-    if (nextCity === 'All Cities') {
-      navigate('/stays');
-    } else {
-      navigate(`/city/${encodeURIComponent(nextCity)}`);
-    }
-  }
+  const hasSelectedArea =
+    Boolean(filters.area) && filters.area !== 'All Areas' && filters.area !== 'All Bengaluru';
 
   function handleUseLiveLocation() {
     setLocationError('');
@@ -94,6 +91,7 @@ export default function CityListingsPage({ city = 'All Cities', initialGender = 
   function handleResetPageFilters() {
     setLocationError('');
     updateFilters({
+      q: '',
       area: 'All Areas',
       genderType: 'all',
       sharingType: '',
@@ -102,8 +100,9 @@ export default function CityListingsPage({ city = 'All Cities', initialGender = 
     });
   }
 
-  const cityTitle =
-    filters.city === 'All Cities' ? 'All PGs & Hostels' : `PGs & Hostels in ${filters.city}`;
+  const pageTitle = hasSelectedArea
+    ? `PGs & Hostels in ${filters.area}`
+    : 'PGs & Hostels in Bengaluru';
 
   return (
     <section className="container city-page">
@@ -119,33 +118,28 @@ export default function CityListingsPage({ city = 'All Cities', initialGender = 
                 strokeLinejoin="round"
               />
             </svg>
-            <span>Back to all cities</span>
+            <span>Back to Bengaluru localities</span>
           </button>
-          <h1>{cityTitle}</h1>
+          <h1>{pageTitle}</h1>
           <p className="city-page-subtitle">
             {loading
               ? 'Loading residences…'
-              : `${listings.length} ${listings.length === 1 ? 'residence' : 'residences'} found${filters.city !== 'All Cities' ? ` in ${filters.city}` : ''}`}
+              : `${listings.length} ${listings.length === 1 ? 'residence' : 'residences'} found in Bengaluru${hasSelectedArea ? ` · ${filters.area}` : ''}`}
           </p>
         </div>
 
         <div className="city-page-controls">
-          <label htmlFor="city-page-switcher" className="sr-only">
-            Switch city
+          <label htmlFor="city-pg-search" className="sr-only">
+            Search PG name or street in Bengaluru
           </label>
-          <select
-            id="city-page-switcher"
+          <input
+            id="city-pg-search"
+            type="search"
             className="city-switcher-select"
-            value={filters.city}
-            onChange={(e) => handleCitySwitch(e.target.value)}
-          >
-            <option value="All Cities">All Cities</option>
-            {STAYORA_CITIES.map((c) => (
-              <option key={c.name} value={c.name}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            value={filters.q}
+            onChange={(e) => updateFilter('q', e.target.value)}
+            placeholder="Search PG name or street…"
+          />
 
           <button type="button" className="city-reset-btn" onClick={handleResetPageFilters}>
             Reset filters
@@ -153,10 +147,10 @@ export default function CityListingsPage({ city = 'All Cities', initialGender = 
         </div>
       </header>
 
-      <div className="city-refine-card" role="region" aria-label="City listing filters">
+      <div className="city-refine-card" role="region" aria-label="Bengaluru listing filters">
         <div className="city-control-group">
           <label htmlFor="city-area-select" className="city-control-label">
-            Area {filters.city !== 'All Cities' ? `in ${filters.city}` : 'or locality'}
+            Locality in Bengaluru
           </label>
           <select
             id="city-area-select"
@@ -253,11 +247,11 @@ export default function CityListingsPage({ city = 'All Cities', initialGender = 
         <div className="city-empty-state">
           <h2>No PG listings published in this selection yet</h2>
           <p>
-            No verified residences match this filter in {filters.city}. Reset your filters, explore Bengaluru stays, or submit a property.
+            No verified Bengaluru residences match this filter. Reset your filters, explore all localities, or submit a property.
           </p>
           <div className="city-empty-actions">
             <button type="button" className="city-primary-btn" onClick={() => navigate('/')}>
-              Back to cities
+              Back to localities
             </button>
             <button type="button" className="city-reset-btn" onClick={() => navigate('/list')}>
               List your PG

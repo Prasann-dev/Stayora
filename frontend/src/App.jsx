@@ -3,9 +3,12 @@ import { StayoraProvider, useStayora } from './context/StayoraContext.jsx';
 import MainLayout from './layouts/MainLayout.jsx';
 import AdminPage from './pages/AdminPage.jsx';
 import AuthPage from './pages/AuthPage.jsx';
+import CalculatorPage from './pages/CalculatorPage.jsx';
 import CityListingsPage from './pages/CityListingsPage.jsx';
+import ComparePage from './pages/ComparePage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import ListPgPage from './pages/ListPgPage.jsx';
+import MatchPage from './pages/MatchPage.jsx';
 import OwnerDashboardPage from './pages/OwnerDashboardPage.jsx';
 import PgDetailsPage from './pages/PgDetailsPage.jsx';
 import SavedPage from './pages/SavedPage.jsx';
@@ -24,13 +27,28 @@ function StayoraRouter() {
     return <OwnerDashboardPage />;
   }
   if (route.view === 'city') {
-    return <CityListingsPage city={route.city} initialGender={route.genderType} />;
+    return (
+      <CityListingsPage
+        city={route.city}
+        initialArea={route.area}
+        initialGender={route.genderType}
+      />
+    );
   }
   if (route.view === 'detail' && route.pgId) {
     return <PgDetailsPage pgId={route.pgId} />;
   }
   if (route.view === 'saved') {
     return <SavedPage />;
+  }
+  if (route.view === 'compare') {
+    return <ComparePage />;
+  }
+  if (route.view === 'calculator') {
+    return <CalculatorPage pgId={route.pgId} />;
+  }
+  if (route.view === 'match') {
+    return <MatchPage />;
   }
   if (route.view === 'list') {
     return <ListPgPage />;
