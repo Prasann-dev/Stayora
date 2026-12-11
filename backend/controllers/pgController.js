@@ -2,12 +2,16 @@ import mongoose from 'mongoose';
 import { PgListing } from '../models/PgListing.js';
 import { Review } from '../models/Review.js';
 import { SavedPlace } from '../models/SavedPlace.js';
+import { fetchNeighborhoodInsights } from '../services/neighborhoodService.js';
 import {
   buildRatingBreakdown,
   createPgListingFromPayload,
+  haversineDistanceKm,
   PUBLIC_VERIFICATION_STATUSES,
   recalculatePgRating,
 } from '../utils/pgHelpers.js';
+
+export { haversineDistanceKm };
 
 function escapeRegex(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -19,17 +23,6 @@ const SHARING_PARAM_MAP = {
   two: 'Double',
   triple: 'Triple',
 };
-
-export function haversineDistanceKm(lat1, lng1, lat2, lng2) {
-  const toRad = (deg) => (deg * Math.PI) / 180;
-  const earthRadiusKm = 6371;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-  return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
 
 function getReviewSort(sort = 'newest') {
   if (sort === 'highest') return { rating: -1, createdAt: -1 };
@@ -213,6 +206,73 @@ export async function getPgById(req, res) {
   } catch (err) {
     console.error('Failed to get PG details:', err);
     return res.status(500).json({ error: 'Unable to load PG details.' });
+  }
+}
+
+export async function getPgNeighborhood(req, res) {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(400).json({ error: 'Invalid PG listing ID.' });
+  }
+
+  try {
+    const filter =
+      req.user?.role === 'admin'
+        ? { _id: id }
+        : { _id: id, verificationStatus: { $in: PUBLIC_VERIFICATION_STATUSES } };
+
+    const pg = await PgListing.findOne(filter).select('name location locality').lean();
+    if (!pg) {
+      return res.status(404).json({ error: 'PG listing not found or pending admin approval.' });
+    }
+
+    const lat = pg.location?.lat;
+    const lng = pg.location?.lng;
+    if (typeof lat !== 'number' || typeof lng !== 'number') {
+      return res.json({
+        data: {
+          available: false,
+          reason: 'Coordinates not provided for this PG.',
+          categories: {
+            bus_stops: [],
+            metro_stations: [],
+            hospitals: [],
+            grocery_stores: [],
+            restaurants: [],
+            colleges: [],
+          },
+          totalCount: 0,
+        },
+      });
+    }
+
+    const forceRefresh = req.query.refresh === '1';
+    const insights = await fetchNeighborhoodInsights(lat, lng, { forceRefresh });
+    return res.json({
+      data: {
+        available: true,
+        pgName: pg.name,
+        origin: { lat, lng },
+        ...insights,
+      },
+    });
+  } catch (err) {
+    console.error('Failed to fetch neighborhood insights:', err);
+    return res.json({
+      data: {
+        available: true,
+        status: 'temporarily_unavailable',
+        categories: {
+          bus_stops: [],
+          metro_stations: [],
+          hospitals: [],
+          grocery_stores: [],
+          restaurants: [],
+          colleges: [],
+        },
+        totalCount: 0,
+      },
+    });
   }
 }
 

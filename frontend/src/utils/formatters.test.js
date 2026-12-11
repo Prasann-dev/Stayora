@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   calculateDistanceKm,
   calculateMonthlyBudget,
+  formatDistance,
   formatInr,
   getFoodStatus,
   parseCoordinatesText,
@@ -62,4 +63,10 @@ test('parseCoordinatesText extracts lat/lng from Google Maps links and coordinat
     lng: 77.5946,
   });
   assert.equal(parseCoordinatesText('invalid text'), null);
+});
+
+test('formatDistance displays meters below 1 km and kilometers otherwise', () => {
+  assert.equal(formatDistance(0.35), '350 m');
+  assert.equal(formatDistance(1.46), '1.5 km');
+  assert.equal(formatDistance(null), '—');
 });

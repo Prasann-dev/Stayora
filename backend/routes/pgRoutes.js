@@ -4,6 +4,7 @@ import {
   createOwnerPg,
   createPgReview,
   getPgById,
+  getPgNeighborhood,
   listPgReviews,
   listPgs,
   listShortlist,
@@ -16,6 +17,7 @@ const router = Router();
 router.get('/pgs', listPgs);
 router.post('/pgs', requireOwner, createOwnerPg);
 router.get('/pgs/:id', optionalAuth, getPgById);
+router.get('/pgs/:id/neighborhood', optionalAuth, getPgNeighborhood);
 router.get('/pgs/:id/reviews', listPgReviews);
 router.post('/pgs/:id/reviews', optionalAuth, createPgReview);
 

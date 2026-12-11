@@ -16,6 +16,16 @@ export function resolveImageUrl(url, rawApiUrl = import.meta.env?.VITE_API_URL) 
 }
 
 const API_BASE = resolveApiBase();
+const neighborhoodCache = new Map();
+const inFlightNeighborhoodRequests = new Map();
+
+export function getCachedPgNeighborhood(pgId) {
+  return pgId ? neighborhoodCache.get(pgId) || null : null;
+}
+
+export function clearPgNeighborhoodCache() {
+  neighborhoodCache.clear();
+}
 
 async function parseApiJson(res) {
   const json = await res.json().catch(() => ({}));
@@ -104,6 +114,43 @@ export async function fetchPgReviews(pgId, sort = 'newest', signal) {
     signal,
   });
   return parseApiJson(res);
+}
+
+export async function fetchPgNeighborhood(
+  pgId,
+  signal,
+  token = '',
+  { forceRefresh = false } = {}
+) {
+  if (!pgId) return null;
+
+  if (!forceRefresh && neighborhoodCache.has(pgId)) {
+    return neighborhoodCache.get(pgId);
+  }
+
+  if (!forceRefresh && inFlightNeighborhoodRequests.has(pgId)) {
+    return inFlightNeighborhoodRequests.get(pgId);
+  }
+
+  const query = forceRefresh ? '?refresh=1' : '';
+  const promise = fetch(`${API_BASE}/pgs/${encodeURIComponent(pgId)}/neighborhood${query}`, {
+    signal,
+    headers: authHeaders(token),
+  })
+    .then((res) => parseApiJson(res))
+    .then((json) => {
+      const data = json.data;
+      if (data && data.status !== 'temporarily_unavailable' && data.totalCount > 0) {
+        neighborhoodCache.set(pgId, data);
+      }
+      return data;
+    })
+    .finally(() => {
+      inFlightNeighborhoodRequests.delete(pgId);
+    });
+
+  inFlightNeighborhoodRequests.set(pgId, promise);
+  return promise;
 }
 
 export async function submitOwnerPgListing(payload, token = '') {
