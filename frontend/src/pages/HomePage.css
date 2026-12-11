@@ -9,8 +9,8 @@
   overflow: hidden;
   padding-top: var(--space-7);
   padding-bottom: calc(var(--space-10) + 32px);
-  background-color: #581c34;
-  color: var(--color-surface);
+  background-color: #E0F2FE;
+  color: var(--text-heading);
 }
 
 .hero-palace-bg {
@@ -29,14 +29,7 @@
 .hero-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    90deg,
-    #581c34 0%,
-    #7c2446 30%,
-    rgba(204, 72, 114, 0.74) 50%,
-    rgba(244, 143, 174, 0.14) 70%,
-    transparent 88%
-  );
+  background: var(--hero-gradient);
   pointer-events: none;
 }
 
@@ -50,7 +43,7 @@
 }
 
 .hero-petal-shape {
-  fill: rgba(255, 165, 195, 0.22);
+  fill: var(--color-hero-petal);
 }
 
 .hero-inner {
@@ -71,21 +64,18 @@
   margin-bottom: var(--space-3);
   padding: 0.35rem 0.9rem;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--hero-pill-border);
+  background: var(--hero-pill-bg);
   font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--color-surface);
+  font-weight: 700;
+  color: var(--hero-pill-text);
 }
 
 .hero-title {
   font-size: clamp(1.75rem, 2.6vw, 2.25rem);
   font-weight: 700;
   line-height: 1.15;
-  color: var(--color-surface);
-  text-shadow: 0 2px 14px rgba(56, 12, 30, 0.35);
+  color: var(--text-heading);
   text-wrap: balance;
 }
 
@@ -93,7 +83,7 @@
   margin-top: var(--space-2);
   max-width: 48ch;
   font-size: var(--text-sm);
-  color: rgba(255, 255, 255, 0.94);
+  color: var(--text-body);
   line-height: 1.5;
 }
 
@@ -109,11 +99,11 @@
 }
 
 .hero-wave-mint {
-  fill: #fad4df;
+  fill: var(--color-hero-wave-mint);
 }
 
 .hero-wave-base {
-  fill: var(--color-bg);
+  fill: var(--bg-main);
 }
 
 .listings-section {
@@ -335,8 +325,8 @@
 }
 
 .stay-pill--rose.is-active {
-  background-color: var(--color-rose-cta);
-  color: var(--color-surface);
+  background-color: #0F172A;
+  color: #FFFFFF;
 }
 
 .stay-pill--mint {
@@ -346,9 +336,9 @@
 }
 
 .stay-pill--mint.is-active {
-  background-color: var(--color-navy);
-  color: var(--color-surface);
-  border-color: var(--color-navy);
+  background-color: #0F172A;
+  color: #FFFFFF;
+  border-color: #0F172A;
 }
 
 .stay-pill--blush {
@@ -358,9 +348,9 @@
 }
 
 .stay-pill--blush.is-active {
-  background-color: var(--color-rose-cta);
-  color: var(--color-surface);
-  border-color: var(--color-rose-cta);
+  background-color: #0F172A;
+  color: #FFFFFF;
+  border-color: #0F172A;
 }
 
 .stay-city-select-wrap {
@@ -474,9 +464,9 @@
 }
 
 .refine-pill.is-active {
-  background-color: var(--color-rose-cta);
-  border-color: var(--color-rose-cta);
-  color: var(--color-surface);
+  background-color: #0F172A;
+  border-color: #0F172A;
+  color: #FFFFFF;
 }
 
 .refine-location-row {
@@ -571,15 +561,15 @@
   padding: var(--space-2) var(--space-5);
   border: none;
   border-radius: var(--radius-pill);
-  background-color: var(--color-rose-cta);
-  color: var(--color-surface);
+  background-color: #0F172A;
+  color: #FFFFFF;
   font-size: var(--text-sm);
   font-weight: 700;
   white-space: nowrap;
 }
 
 .empty-reset-btn:hover {
-  background-color: var(--color-rose-cta-hover);
+  background-color: var(--color-navy-hover);
 }
 
 .empty-secondary-btn {
@@ -673,8 +663,8 @@
 
 .final-cta-banner {
   padding: var(--space-8);
-  background: linear-gradient(125deg, #fff1f4 0%, #ffffff 52%, #edf8f2 100%);
-  border: 1px solid var(--color-border-strong);
+  background: linear-gradient(125deg, #E0F2FE 0%, #FFFFFF 55%, #FFF7ED 100%);
+  border: 1px solid var(--hero-pill-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   display: flex;
@@ -694,8 +684,9 @@
   justify-self: start;
   padding: 0.22rem 0.7rem;
   border-radius: var(--radius-pill);
-  background-color: var(--color-mint-soft);
-  color: var(--color-mint-ink);
+  border: 1px solid var(--hero-pill-border);
+  background-color: var(--hero-pill-bg);
+  color: var(--hero-pill-text);
   font-size: var(--text-xs);
   font-weight: 700;
 }
@@ -732,7 +723,16 @@
 @media (max-width: 940px) {
   .hero-palace-bg {
     width: 100%;
-    opacity: 0.38;
+    opacity: 0.34;
+  }
+
+  .hero-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(224, 242, 254, 0.92) 0%,
+      rgba(186, 230, 253, 0.78) 65%,
+      rgba(186, 230, 253, 0.36) 100%
+    );
   }
 
   .category-refine-panel,

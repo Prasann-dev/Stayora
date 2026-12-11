@@ -149,9 +149,9 @@
 }
 
 .match-amenity-pill.is-active {
-  background-color: var(--color-rose-cta);
-  border-color: var(--color-rose-cta);
-  color: var(--color-surface);
+  background-color: #0F172A;
+  border-color: #0F172A;
+  color: #FFFFFF;
 }
 
 .match-status {

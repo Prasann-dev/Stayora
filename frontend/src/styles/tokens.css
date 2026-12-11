@@ -1,69 +1,80 @@
-/* Hallmark · built: Stayora · redesign: full · scope: app · surface: absolute · theme: custom (#1E293B / #FB923C / #FDA4AF) */
-/* Critique: Deep Navy header/hero band with Warm Peach Rose accents on a soft blush canvas; zero literal colors outside :root. */
-/* Hallmark · waive 7b · surface: absolute · Pure #FFFFFF cards match the Deep Navy & Peach Rose reference mockup */
+/* Hallmark · built: Stayora · redesign: full · scope: app · surface: absolute · theme: custom (#0F172A / #E0F2FE / #F97316) */
 
 :root {
-  /* Brand Palette — Rose Blush, Deep Charcoal & Mint */
-  --color-navy: #1E293B;
-  --color-navy-hover: #0F172A;
+  /* Core Palette Tokens */
+  --bg-main: #FFFFFF;
+  --text-heading: #0F172A;
+  --text-body: #475569;
+  --accent-coral: #F97316;
+  --hero-gradient: linear-gradient(90deg, #E0F2FE 0%, #BAE6FD 52%, rgba(186, 230, 253, 0) 85%);
+  --hero-pill-bg: #DBEAFE;
+  --hero-pill-text: #1D4ED8;
+  --hero-pill-border: #93C5FD;
+  --card-badge-bg: #E0F2FE;
+  --card-badge-text: #0369A1;
+  --border-light: #E2E8F0;
+
+  /* Mapped Brand Tokens */
+  --color-navy: #0F172A;
+  --color-navy-hover: #1E293B;
   --color-navy-soft: #E2E8F0;
-  --color-navy-border: rgba(30, 41, 59, 0.22);
+  --color-navy-border: rgba(15, 23, 42, 0.2);
 
-  --color-rose-cta: #F25C78;
-  --color-rose-cta-hover: #DF4664;
-  --color-mint-soft: #E3F5E9;
-  --color-mint-ink: #1F5E3B;
-  --color-mint-border: rgba(31, 94, 59, 0.18);
-  --color-blush-soft: #FDE8EE;
-  --color-blush-ink: #9B304D;
-  --gradient-hero-blush: linear-gradient(100deg, #EEA0B9 0%, #F4B9CC 38%, rgba(246, 206, 219, 0.52) 58%, rgba(212, 241, 225, 0.36) 100%);
-  --color-hero-petal: rgba(255, 255, 255, 0.16);
-  --color-hero-wave-mint: #D4F0E0;
-  --shadow-hero-text: 0 1px 10px rgba(155, 48, 77, 0.22);
-  --gradient-city-scrim: linear-gradient(180deg, rgba(15, 23, 42, 0) 36%, rgba(15, 23, 42, 0.8) 100%);
-  --gradient-page-glow: radial-gradient(circle at 96% 94%, rgba(244, 180, 198, 0.42) 0%, rgba(227, 245, 233, 0.34) 22%, transparent 44%);
+  --color-rose-cta: var(--accent-coral);
+  --color-rose-cta-hover: #EA580C;
+  --color-mint-soft: var(--card-badge-bg);
+  --color-mint-ink: var(--card-badge-text);
+  --color-mint-border: #BAE6FD;
+  --color-blush-soft: var(--card-badge-bg);
+  --color-blush-ink: var(--card-badge-text);
+  --gradient-hero-blush: var(--hero-gradient);
+  --color-hero-petal: rgba(147, 197, 253, 0.24);
+  --color-hero-wave-mint: #BAE6FD;
+  --shadow-hero-text: none;
+  --gradient-city-scrim: linear-gradient(180deg, rgba(15, 23, 42, 0) 36%, rgba(15, 23, 42, 0.82) 100%);
+  --gradient-page-glow: radial-gradient(circle at 96% 94%, rgba(224, 242, 254, 0.72) 0%, rgba(255, 247, 237, 0.45) 26%, transparent 50%);
 
-  --color-peach: #F79EB3;
-  --color-peach-hover: #EE7E99;
-  --color-peach-warm: #FB923C;
-  --color-peach-price: #D94862;
-  --color-peach-soft: #FFE8EE;
-  --color-peach-border: rgba(242, 92, 120, 0.32);
+  --color-peach: #38BDF8;
+  --color-peach-hover: #0284C7;
+  --color-peach-warm: var(--accent-coral);
+  --color-peach-price: #EA580C;
+  --color-peach-soft: #EFF6FF;
+  --color-peach-border: #93C5FD;
 
   /* Surfaces & Canvas */
-  --color-bg: #FFFCFC;
+  --color-bg: var(--bg-main);
   --color-surface: #FFFFFF;
-  --color-surface-muted: #FDF2F5;
-  --color-surface-tint: #F8DCE3;
+  --color-surface-muted: #F8FAFC;
+  --color-surface-tint: #EFF6FF;
   --color-header-glass: rgba(255, 255, 255, 0.96);
   --color-overlay-light: rgba(255, 255, 255, 0.95);
-  --color-overlay-dark: rgba(30, 41, 59, 0.84);
+  --color-overlay-dark: rgba(15, 23, 42, 0.84);
   --color-scrim-pill: rgba(255, 255, 255, 0.2);
   --gradient-card-scrim: linear-gradient(180deg, rgba(15, 23, 42, 0.16) 0%, rgba(15, 23, 42, 0.88) 100%);
-  --gradient-auth-backdrop: linear-gradient(108deg, rgba(22, 29, 49, 0.84) 0%, rgba(36, 44, 68, 0.56) 44%, rgba(255, 228, 230, 0.86) 76%, rgba(255, 247, 244, 0.96) 100%);
-  --gradient-auth-cta: linear-gradient(95deg, #1E293B 0%, #9D4E6D 52%, #FB923C 100%);
-  --gradient-auth-cta-hover: linear-gradient(95deg, #0F172A 0%, #833C5A 52%, #EA580C 100%);
-  --gradient-auth-orb: radial-gradient(circle, rgba(253, 164, 175, 0.52) 0%, rgba(251, 146, 60, 0.16) 55%, transparent 72%);
-  --color-auth-card-bg: rgba(255, 251, 250, 0.96);
+  --gradient-auth-backdrop: linear-gradient(108deg, rgba(15, 23, 42, 0.88) 0%, rgba(15, 23, 42, 0.64) 44%, rgba(224, 242, 254, 0.9) 76%, rgba(255, 255, 255, 0.98) 100%);
+  --gradient-auth-cta: linear-gradient(95deg, #0F172A 0%, #1D4ED8 52%, #F97316 100%);
+  --gradient-auth-cta-hover: linear-gradient(95deg, #091122 0%, #1E40AF 52%, #EA580C 100%);
+  --gradient-auth-orb: radial-gradient(circle, rgba(147, 197, 253, 0.45) 0%, rgba(249, 115, 22, 0.16) 55%, transparent 72%);
+  --color-auth-card-bg: rgba(255, 255, 255, 0.97);
   --color-auth-muted: rgba(248, 250, 252, 0.86);
-  --color-auth-ring: rgba(253, 164, 175, 0.42);
+  --color-auth-ring: rgba(147, 197, 253, 0.55);
   --color-auth-panel: rgba(248, 250, 252, 0.94);
 
   /* Ink & Hierarchy */
-  --color-ink: #1E293B;
-  --color-ink-secondary: #475569;
+  --color-ink: var(--text-heading);
+  --color-ink-secondary: var(--text-body);
   --color-ink-muted: #64748B;
   --color-on-navy: #F8FAFC;
   --color-on-navy-muted: #CBD5E1;
 
   /* Semantic Accents */
-  --color-accent: #1E293B;
-  --color-accent-hover: #0F172A;
-  --color-accent-soft: #FFE4E6;
-  --color-accent-border: rgba(253, 164, 175, 0.55);
-  --color-sage: #FB923C;
-  --color-sage-soft: #FFE4E6;
-  --color-sage-border: rgba(253, 164, 175, 0.55);
+  --color-accent: #0F172A;
+  --color-accent-hover: #1E293B;
+  --color-accent-soft: var(--card-badge-bg);
+  --color-accent-border: #93C5FD;
+  --color-sage: var(--accent-coral);
+  --color-sage-soft: #FFF7ED;
+  --color-sage-border: rgba(249, 115, 22, 0.35);
   --color-terracotta: #C2410C;
   --color-terracotta-soft: #FFEDD5;
   --color-danger: #B91C1C;
@@ -73,8 +84,8 @@
   --color-whatsapp-hover: #15803D;
 
   /* Borders & Hairlines */
-  --color-border: #EDD6D0;
-  --color-border-strong: #DFBEB5;
+  --color-border: var(--border-light);
+  --color-border-strong: #CBD5E1;
 
   /* Typography */
   --font-display: 'Fraunces', Georgia, serif;
@@ -108,9 +119,9 @@
   --radius-lg: 14px;
   --radius-pill: 9999px;
 
-  --shadow-card: 0 1px 2px rgba(30, 41, 59, 0.06), 0 8px 24px rgba(30, 41, 59, 0.05);
-  --shadow-elevated: 0 14px 34px rgba(30, 41, 59, 0.12);
-  --focus-ring: 0 0 0 3px rgba(251, 146, 60, 0.4);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.05);
+  --shadow-elevated: 0 14px 34px rgba(15, 23, 42, 0.12);
+  --focus-ring: 0 0 0 3px rgba(249, 115, 22, 0.35);
 
   /* Layout */
   --container-max: 1320px;

@@ -309,8 +309,8 @@
 
 .input-icon-wrap:focus-within {
   background-color: var(--color-surface);
-  border-color: var(--color-rose-cta);
-  box-shadow: 0 0 0 2px rgba(236, 77, 113, 0.14);
+  border-color: var(--accent-coral);
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.18);
 }
 
 .input-icon-wrap input {
@@ -362,8 +362,8 @@
 
 .wizard-plain-input:focus {
   background-color: var(--color-surface);
-  outline: 2px solid rgba(236, 77, 113, 0.25);
-  border-color: var(--color-rose-cta);
+  outline: 2px solid rgba(249, 115, 22, 0.25);
+  border-color: var(--accent-coral);
 }
 
 /* Coordinates panel with map preview */
@@ -455,7 +455,7 @@
 
 .coords-placeholder-card {
   height: 118px;
-  background: linear-gradient(135deg, #e7eefb 0%, #dce8d8 52%, #f4ebe4 100%);
+  background: linear-gradient(135deg, #E0F2FE 0%, #DBEAFE 54%, #FFF7ED 100%);
   display: grid;
   place-items: center;
   padding: var(--space-2);
@@ -670,14 +670,14 @@
   padding: 0.62rem 1.25rem;
   border: none;
   border-radius: var(--radius-md);
-  background-color: var(--color-rose-cta);
-  color: var(--color-surface);
+  background-color: #0F172A;
+  color: #FFFFFF;
   font-size: var(--text-sm);
   font-weight: 700;
 }
 
 .wizard-cta-btn:hover:not(:disabled) {
-  background-color: var(--color-rose-cta-hover);
+  background-color: var(--color-navy-hover);
 }
 
 .wizard-back-btn {
@@ -698,10 +698,14 @@
   padding: 0.8rem 1.4rem;
   border: none;
   border-radius: var(--radius-md);
-  background-color: var(--color-rose-cta);
-  color: var(--color-surface);
+  background-color: #0F172A;
+  color: #FFFFFF;
   font-size: var(--text-sm);
   font-weight: 700;
+}
+
+.primary-submit-btn:hover:not(:disabled) {
+  background-color: var(--color-navy-hover);
 }
 
 .secondary-action-btn {
